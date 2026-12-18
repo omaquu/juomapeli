@@ -1,0 +1,236 @@
+
+dialog {
+  background: var(--paper);
+  border: 0;
+  border-radius: 20px;
+  box-shadow: 0 20px 70px #0b243c5e;
+  width: min(440px, 94vw);
+  max-height: 94dvh;
+  color: var(--ink);
+  padding: 25px;
+  overflow: auto;
+}
+dialog::backdrop {
+  background: #071d365c;
+  backdrop-filter: blur(4px);
+}
+dialog small {
+  color: #126575;
+}
+dialog h2 {
+  font-size: 44px;
+  margin: 3px 0 20px;
+}
+dialog p {
+  line-height: 1.45;
+  font-size: 15px;
+}
+a {
+  color: inherit;
+}
+dialog .close {
+  position: absolute;
+  right: 16px;
+  top: 15px;
+  color: var(--ink);
+  background: transparent;
+  box-shadow: none;
+  font-size: 26px;
+  padding: 5px 13px;
+}
+dialog .close:hover:not(:disabled) {
+  color: white;
+}
+dialog input,
+dialog select {
+  background: #e8e7da;
+  color: var(--ink);
+  flex: 1;
+  max-width: 65%;
+  padding: 7px 10px;
+}
+dialog label {
+  margin: 10px 0;
+  justify-content: space-between;
+  font-size: 15px;
+}
+input[type="checkbox"] {
+  accent-color: #007d78;
+  min-height: 20px;
+  max-width: 21px;
+  height: 21px;
+}
+input[type="color"] {
+  flex: none;
+  width: 44px;
+  min-height: 40px;
+  padding: 2px 4px;
+  cursor: pointer;
+}
+#wardrobe label {
+  display: grid;
+  grid-template-columns: 26% auto 45px;
+}
+#wardrobe select {
+  width: 100%;
+  max-width: none;
+}
+#wardrobe select:only-child {
+  grid-column: 2/4;
+}
+.row,
+.wide {
+  width: 100%;
+  margin-top: 15px;
+}
+.row > * {
+  flex: 1;
+}
+.row button {
+  padding-inline: 7px;
+  font-size: 14px;
+}
+.wide {
+  min-height: 49px;
+}
+.row #code {
+  flex: 2;
+  text-transform: uppercase;
+}
+#modes {
+  display: grid;
+  gap: 7px;
+}
+#modes button {
+  justify-content: space-between;
+}
+#modes span {
+  font-size: 13px;
+  opacity: 0.86;
+}
+#roster label,
+#ranking div,
+#guests div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 2px;
+  border-bottom: 1px solid #13365126;
+  overflow-wrap: anywhere;
+}
+#ranking b {
+  white-space: nowrap;
+}
+#score {
+  font-weight: 950;
+}
+#status {
+  color: #126575;
+}
+#editor {
+  margin: auto var(--pad) auto auto;
+  width: min(390px, 46vw);
+}
+#editor::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+}
+body:has(#editor[open]) #hud > :not(#editor) {
+  visibility: hidden;
+}
+@media (max-width: 850px) {
+  :root {
+    font-size: 14px;
+  }
+  #brand strong {
+    font-size: 20px;
+  }
+  #brand svg {
+    width: 36px;
+  }
+  #brand {
+    gap: 6px;
+    padding: 7px 18px 8px 8px;
+  }
+  nav {
+    gap: 6px;
+  }
+  nav button {
+    padding: 7px 10px;
+  }
+  nav kbd {
+    display: none;
+  }
+  #help {
+    max-width: calc(100% - 150px);
+    left: auto;
+    right: var(--pad);
+    transform: none;
+    padding: 9px;
+    font-size: 12px;
+  }
+  #editor {
+    padding: 15px;
+    width: 48vw;
+  }
+  #wardrobe label {
+    grid-template-columns: 24% auto 34px;
+    font-size: 13px;
+    gap: 6px;
+  }
+  input[type="color"] {
+    width: 34px;
+  }
+}
+@media (max-width: 610px) {
+  header {
+    flex-wrap: wrap;
+  }
+  #brand {
+    display: none;
+  }
+  nav {
+    width: 100%;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+  }
+  #stats {
+    top: 68px;
+  }
+  #help {
+    max-width: calc(100% - 124px);
+  }
+  #prompt {
+    max-width: 90vw;
+  }
+  #editor {
+    margin: auto auto 0;
+    width: 100%;
+    max-height: 49dvh;
+    border-radius: 18px 18px 0 0;
+  }
+  #editor h2 {
+    font-size: 28px;
+    margin-bottom: 8px;
+  }
+  #editor small {
+    display: none;
+  }
+  #wardrobe label {
+    margin: 6px 0;
+  }
+  #wardrobe select {
+    min-height: 35px;
+  }
+  dialog {
+    padding: 18px;
+  }
+  #online span {
+    font-size: 13px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+  }
+}

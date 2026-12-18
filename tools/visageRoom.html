@@ -1,0 +1,61 @@
+<!doctype html> <meta charset="utf-8" /><link rel="icon" href="data:," />
+<canvas id="game"></canvas>
+<div id="hud"></div>
+<script type="module">
+  // Isolated editor fixture, to exercise the real renderer and wardrobe without
+  // starting the festival, networking or the course physics worker.
+  import '../src/ui/style.css'
+  import '../src/ui/dialogs.css'
+  import '../src/customization/Studio.css'
+  import { CharacterCreator, safeLook } from '../src/customization/CharacterCreator'
+  import { Stage } from '../src/core/Stage'
+  import { AnimeCharacter } from '../src/entities/AnimeCharacter'
+  const markup = await (await fetch('/index.html')).text()
+  const panel = new DOMParser().parseFromString(markup, 'text/html').querySelector('#editor')
+  document.querySelector('#hud').append(panel)
+  const scene = new Stage(),
+    look = safeLook(null)
+  await AnimeCharacter.preload(scene.renderer)
+  let actor,
+    close = false
+  function dress() {
+    actor?.dispose()
+    actor = new AnimeCharacter(look)
+    scene.scene.add(actor.root)
+    window.athlete = actor
+  }
+  const creator = new CharacterCreator(look, dress, (value) => {
+    close = value
+  })
+  dress()
+  creator.open()
+  panel.showModal()
+  let time = 0
+  function frame() {
+    const pose = {
+      x: 0,
+      y: 0,
+      z: 0,
+      yaw: 0,
+      speed: 0,
+      mud: false,
+      crawl: false,
+      air: false,
+      down: false,
+      balance: 0,
+      boost: 0,
+      broken: 0,
+      getup: 0,
+      time,
+      out: false,
+      finished: false,
+      ...creator.preview(),
+    }
+    actor.update(1 / 60, pose, 'runner')
+    scene.view(pose, 1 / 60, {}, true, close)
+    scene.draw(1 / 60, time, time)
+    time += 1 / 60
+    requestAnimationFrame(frame)
+  }
+  frame()
+</script>

@@ -1,0 +1,122 @@
+<!doctype html><meta charset="utf-8" /><title>Asut · sovitus</title><link rel="icon" href="data:,">
+<style>
+  body {
+    margin: 0;
+  }
+  canvas {
+    display: block;
+  }
+</style>
+<script type="module">
+  import * as T from 'three'
+  import { AnimeCharacter } from './src/entities/AnimeCharacter'
+  import { tickKit } from './src/entities/TeamKit'
+  import { initial } from './src/core/Types'
+  const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+  r.setSize(innerWidth, innerHeight)
+  document.body.appendChild(r.domElement)
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(26, innerWidth / innerHeight, 0.02, 50)
+  scene.background = new T.Color('#bad5de')
+  const sun = new T.DirectionalLight('#fff2d6', 2.2)
+  sun.position.set(-4, 6, 3)
+  scene.add(sun, new T.HemisphereLight('#fffafe', '#ffebdb', 1.65), new T.GridHelper(8, 16))
+  await AnimeCharacter.preload(r)
+  const actors = []
+  function parts(a) {
+    const out = {}
+    a.root.traverse((n) => {
+      if (n.userData.kitPart) out[n.userData.kitPart] = n
+    })
+    return out
+  }
+  function show({
+    yaw = 0,
+    speed = 0,
+    mode = 'runner',
+    outfit = 0,
+    bottom,
+    air = false,
+    crawl = false,
+    frames = 18,
+    layer = false,
+    close = false,
+    both = false,
+    different = false,
+  } = {}) {
+    actors.forEach((a) => a.dispose())
+    actors.length = 0
+    const results = []
+    for (let i = 0; i < 2; i++) {
+      const female = both || !!i
+      const look = {
+        ...initial,
+        body: female ? 'female' : 'male',
+        hairColor: female ? '#bb5635' : '#392034',
+        hair: i,
+        outfit: (outfit + (different ? i : 0)) % 12,
+        kitMask: layer ? 0 : 3,
+        bottom,
+        color: female ? '#2389ba' : '#e44131',
+        bottomColor: bottom === 3 ? '#1e7993' : '#2c3960',
+      }
+      const start = performance.now(),
+        a = new AnimeCharacter(look),
+        build = performance.now() - start
+      actors.push(a)
+      scene.add(a.root)
+      a.root.position.x = (i - 0.5) * (close ? 0.76 : 1.04)
+      a.root.rotation.y = both && i ? -yaw : yaw
+      const kit = parts(a)
+      const coords = kit.skin.geometry.attributes.tailoring
+      if (!Array.from({length:coords.count},(_,i)=>coords.getY(i)).some(y=>y>1.10&&y<1.17)) throw Error('missing torso')
+      if (mode === 'rider') a.root.position.y = 0.95
+      if (layer) {
+        for (const k of ['upper', 'lower', 'skirt']) if (kit[k]) kit[k].visible = false
+      }
+      const pose = { speed, crawl, air, balance: 0, down: false, mud: false, time: 0 },
+        samples = []
+      for (let k = 0; k < frames; k++) {
+        pose.time = k / 60
+        a.update(1 / 60, pose, mode)
+
+        samples.push(kit.upper.morphTargetInfluences[0])
+      }
+      const names = Object.keys(kit)
+      for (const n of Object.values(kit)) {
+        if (!n.isSkinnedMesh || n.skeleton !== kit.skin.skeleton || n.material.transparent)
+          throw Error('virhe: ' + n.name)
+        const att = n.geometry.attributes
+        for (let j = 0; j < att.position.count; j++) {
+          const sum = att.skinWeight.getX(j) + att.skinWeight.getY(j) + att.skinWeight.getZ(j) + att.skinWeight.getW(j)
+          if (!(Math.abs(sum - 1) < 0.00001)) throw Error('luupaino: ' + n.name)
+        }
+      }
+      if (
+        kit.base || !!kit.reserve !== layer ||
+        !kit.socks ||
+        !kit.lower ||
+        !kit.upper ||
+        !!kit.skirt !== [3,7,8,10,11].includes(bottom ?? look.outfit)
+      )
+        throw Error('puuttuva osa')
+      results.push({
+        names,
+        build: Math.round(build),
+        peak: Math.max(...samples.map(Math.abs)),
+        vertices: names.map((n) => kit[n].geometry.attributes.position.count),
+      })
+    }
+    const y = crawl ? 0.4 : close ? 1.1 : 0.95
+    camera.position.set(0, y, close ? 3.13 : air || crawl ? 5.48 : speed > 6 ? 4.9 : 4.55)
+    camera.lookAt(0, y, 0)
+    r.render(scene, camera)
+    for (const a of actors) {
+      const b = new T.Box3().setFromObject(a.root, true)
+      if (![...b.min, ...b.max].every(Number.isFinite)) throw Error('NaN')
+    }
+    return results
+  }
+  Object.assign(window, { r, actors, show, scene, parts, camera, T, tickKit })
+  show({ different: true })
+</script>

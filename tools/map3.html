@@ -1,0 +1,15 @@
+<!doctype html><html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><link rel="icon" href="data:,"><title>Karttapaja • QA</title></head>
+<body><button id="maps">Ratakartat</button><dialog id="events"><input id="seed"><select id="weather"></select><strong id="mapTitle"></strong><button id="selectMap">Vaihda</button></dialog>
+<script type="module">
+import '../src/ui/style.css'
+import '../src/ui/dialogs.css'
+import {Wall} from '../src/maps/Wall'
+import {valid} from '../src/network/Protocol'
+import {forecast} from '../src/festival/Schedule'
+import {decode} from '../src/maps/Blueprint'
+for(const [v,k] of Object.entries(forecast))document.getElementById('weather').add(new Option(k,v))
+const net={host:true,race:{mode:'hub'},me:{id:'qa'},start(race){if(!valid({t:'race',race}))throw Error('Virheellinen kisaviesti');window.trial=race},share(code){if(!valid({t:'pin',id:'qa',code}))throw Error('Virheellinen jako');window.sent=code}}
+addEventListener('map-use',e=>window.use=e.detail)
+window.wall=new Wall(net,()=>{window.used=window.use;document.getElementById('events').showModal()})
+window.decode=decode
+</script></body></html>

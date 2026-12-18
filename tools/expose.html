@@ -1,0 +1,70 @@
+<!doctype html><html lang="fi"><title>Pintakoe</title><link rel="icon" href="data:,"><style>body{margin:0}canvas{display:block}</style>
+<body><canvas id="game"></canvas>
+<script type="module">
+import * as T from 'three'
+import { AnimeCharacter } from '../src/entities/AnimeCharacter'
+import { standing } from '../src/entities/Team'
+import { initial } from '../src/core/Types'
+import { exposure } from '../src/entities/Exposure'
+import { RaceWeather } from '../src/world/weather/RaceWeather'
+import { track } from '../src/world/TrackPlan'
+import { ProceduralTerrain } from '../src/world/ProceduralTerrain'
+import { ObstacleBuilder } from '../src/world/ObstacleBuilder'
+import { release } from '../src/core/Dispose'
+import { Ink } from '../src/core/Ink'
+const r=new T.WebGLRenderer({canvas:game,antialias:true,preserveDrawingBuffer:true}),scene=new T.Scene(),camera=new T.PerspectiveCamera(33,innerWidth/innerHeight,.04,285)
+r.setSize(innerWidth,innerHeight);r.toneMapping=T.ACESFilmicToneMapping
+const light=new T.DirectionalLight('#fff5e4',2.2);light.position.set(-3,4,4)
+scene.add(light,new T.HemisphereLight('#d4edff','#e4bc96',1.72));scene.background=new T.Color('#334657')
+const gl=r.getContext(),gpu=gl.getExtension('WEBGL_debug_renderer_info')
+// Measure r187's persistent lighting LUT independently of either athlete.
+const info=()=>({...r.info.memory,programs:r.info.programs.length,error:gl.getError()})
+const probe=new T.Mesh(new T.BoxGeometry(),new T.MeshStandardMaterial())
+probe.position.z=-3;scene.add(probe);r.render(scene,camera);release(probe)
+const lighting=info()
+await AnimeCharacter.preload(r)
+const makeActors=()=>[new AnimeCharacter({...initial,hair:5}),new AnimeCharacter({...initial,body:'female',color:'#164e92',hair:1,hat:1})]
+let actor=makeActors(),update=actor.map(a=>exposure(a.rig.model))
+actor.forEach((a,i)=>{a.root.position.x=i?.37:-.37;scene.add(a.root)})
+const pose=standing(0)
+function draw(y=1.42,d=1.67,angle=0){
+ camera.position.set(Math.sin(angle)*d,y+.11,Math.cos(angle)*d);camera.lookAt(0,y,0);r.render(scene,camera)
+}
+function pixels(){const a=new Uint8Array(innerWidth*innerHeight*4);gl.readPixels(0,0,innerWidth,innerHeight,gl.RGBA,gl.UNSIGNED_BYTE,a);return a}
+function delta(a,b=pixels(),left=0,right=1){let n=0;for(let i=0;i<a.length;i+=4){const x=(i/4%innerWidth)/innerWidth;if(x>=left&&x<right&&Math.max(...[0,1,2].map(j=>Math.abs(a[i+j]-b[i+j])))>4)n++}return n}
+const advance=(p,dt)=>update.forEach(u=>u({...pose,...p},dt))
+draw();const dry=pixels(),baseline=info()
+const shots={
+ dry(){return {gpu:gpu&&gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL),baseline,lighting}},
+ soaked(){update[0]({...pose,soaked:true},.25);draw();const pic=pixels();return {own:delta(dry,pic,0,.5),other:delta(dry,pic,.5,1)}},
+ rain(){advance({weather:'rain'},10);draw();return {wet:delta(dry),...info()}},
+ flow(){const a=pixels();advance({weather:'rain'},.18);draw();return {motion:delta(a)}},
+ clear(){advance({weather:'clear'},90);draw();return {dry:delta(dry),...info()}},
+ dust(){advance({weather:'snow'},1.8);draw();return {dust:delta(dry)}},
+ snow(){advance({weather:'snow'},32);draw();return {snow:delta(dry),...info()}},
+ side(){draw(1.43,1.63,.93)},back(){draw(1.44,1.68,Math.PI)},
+ mud(){advance({},90);draw(.94,3.54);const clean=pixels();advance({mud:true},1);draw(.94,3.54);return {mud:delta(clean)}},
+ crawl(){const legs=pixels();advance({mud:true,crawl:true},1);draw(.94,3.54);return {more:delta(legs)}},
+ moving(){const p={...pose,speed:3.6,crawl:true,mud:true};for(let i=0;i<32;i++){p.time=i/30;actor.forEach(a=>a.update(1/30,p,'runner'))}draw(.27,2.95,.49)},
+ wash(){advance({soaked:true},6);draw(.27,2.95,.49)},
+ actorsOnly(){actor.forEach(a=>a.dispose());draw();const released=info();actor=makeActors();update=actor.map(a=>exposure(a.rig.model));actor.forEach(a=>scene.add(a.root));return released},
+ cleanup(){actor.forEach(a=>a.dispose());draw();return info()},
+}
+function race(){
+ const course=track(42),terrain=new ProceduralTerrain(course),blocks=new ObstacleBuilder(course),weather=new RaceWeather(scene),post=new Ink(r,scene,camera)
+ post.resize(innerWidth,innerHeight);scene.add(terrain.root,blocks.root);scene.fog=new T.FogExp2(0xcfeaf5,.021);camera.fov=56;camera.updateProjectionMatrix();terrain.update(5);blocks.update(5)
+ const p={...pose,z:-4,yaw:Math.PI,speed:4,weather:'snow'}
+ actor.forEach((a,i)=>{a.root.position.set(i?.66:-.66,0,-4);a.root.rotation.y=Math.PI;for(let j=0;j<20;j++)a.update(1/30,{...p,time:j/30},'runner')});advance(p,15)
+ function frame(t,offset=0,sky='snow',hub=false){
+  camera.position.set(offset,2.96,1.25);camera.lookAt(offset,1.14,-4.63);weather.update(sky,camera,hub?undefined:course,t,p);post.draw(.016)
+ }
+ frame(4,0,'clear');const before=info();frame(4);const a=pixels(),after=info();const flakes=scene.getObjectByName('Lumisade');flakes.visible=false;post.draw(.016);const visible=delta(a)
+ frame(4.125);const motion=delta(a);frame(4,32);frame(4);const rewind=delta(a);frame(4,0,'snow',true);const hidden=!flakes.visible;frame(4)
+ return {visible,motion,rewind,hidden,before,after,dispose(){
+  weather.dispose();post.draw(.016);const result=info();release(terrain.root);release(blocks.root)
+  post.composer.passes.forEach(p=>p.dispose());post.composer.dispose();post.normals.dispose();post.mat.dispose()
+  return result
+ }}
+}
+window.shots=shots;shots.race=()=>{const {dispose,...results}=race();shots.dispose=dispose;return results}
+</script></body></html>

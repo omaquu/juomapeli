@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="fi">
+  <meta charset="utf-8" /><title>Seikkailukoe</title
+  ><link rel="icon" href="data:," />
+  <style>
+    body {
+      margin: 0;
+      background: #16384a;
+      color: white;
+      font: 600 16px system-ui;
+    }
+    canvas {
+      display: block;
+    }
+    aside,
+    footer {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 20px;
+      background: #10273cec;
+      border-radius: 12px;
+      max-width: 85vw;
+      width: max-content;
+      text-align: center;
+    }
+    aside {
+      top: 12px;
+    }
+    strong {
+      display: block;
+      color: #ffdd65;
+      font-size: 20px;
+    }
+    footer {
+      bottom: 12px;
+    }
+    i {
+      display: block;
+      background: #60e5b7;
+      height: 3px;
+      margin-top: 8px;
+    }
+  </style>
+  <body>
+    <aside><strong></strong><span></span><i></i></aside>
+    <footer></footer>
+    <script type="module">
+      import * as T from 'three'
+      import { AnimeCharacter } from './src/entities/AnimeCharacter'
+      import { initial } from './src/core/Types'
+      import { createQuest } from './src/festival/quests/index.ts'
+      const params = new URLSearchParams(location.search)
+      const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+      renderer.toneMapping = T.ACESFilmicToneMapping
+      document.body.appendChild(renderer.domElement)
+      const camera = new T.PerspectiveCamera(),
+        scene = new T.Scene(),
+        keys = new Set(),
+        taps = new Set()
+      function resize() {
+        camera.aspect = innerWidth / innerHeight
+        camera.updateProjectionMatrix()
+        renderer.setSize(innerWidth, innerHeight)
+      }
+      resize()
+      addEventListener('resize', resize)
+      await AnimeCharacter.preload(renderer)
+      const results = [],
+        pauses = [],
+        ui = {}
+      function status(title, detail, progress = 0) {
+        Object.assign(ui, { title, detail, progress })
+        document.querySelector('strong').textContent = title
+        document.querySelector('span').textContent = detail
+        document.querySelector('i').style.width = `${100 * progress}%`
+      }
+      function hint(text) {
+        ui.hint = text
+        document.querySelector('footer').textContent = text
+      }
+      const activity = params.get('game') || 'theft'
+      const game = createQuest({
+        camera,
+        scene,
+        renderer,
+        keys,
+        taps,
+        activity,
+        seed: Number(params.get('seed') || 1729),
+        weather: 'clear',
+        name: 'Aino',
+        look: { ...initial, body: params.has('male') ? 'male' : 'female', color: '#f24532', hair: 1 },
+        status,
+        hint,
+        pause(n) {
+          pauses.push(n)
+        },
+        finish(...args) {
+          results.push(args)
+          status('Tulos', args[1], 1)
+        },
+      })
+      addEventListener('keydown', (e) => {
+        if (!e.repeat) taps.add(e.code)
+        keys.add(e.code)
+      })
+      addEventListener('keyup', (e) => keys.delete(e.code))
+      addEventListener('blur', () => {
+        keys.clear()
+        taps.clear()
+      })
+      function state() {
+        const pos = (name) => scene.getObjectByName(name)?.position.toArray()
+        return { ui, results, pauses, player: pos('quest-player'), target: pos('quest-target'), calls: renderer.info.render.calls }
+      }
+      function tick(dt) {
+        game.update(dt)
+        taps.clear()
+      }
+      function step(frames, draw = true) {
+        for (let i = 0; i < frames; i++) tick(1 / 60)
+        if (draw) renderer.render(scene, camera)
+        return state()
+      }
+      step(1)
+      Object.assign(window, { step, state, scene, renderer, game })
+      let prev = performance.now()
+      if (!params.has('manual'))
+        renderer.setAnimationLoop((now) => {
+          tick(Math.min(0.05, (now - prev) / 1000))
+          prev = now
+          renderer.render(scene, camera)
+        })
+    </script>
+  </body>
+</html>

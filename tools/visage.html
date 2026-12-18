@@ -1,0 +1,137 @@
+<!doctype html><meta charset="utf-8" /><link rel="icon" href="data:," /><canvas id="sheet"></canvas>
+<script type="module">
+  import * as T from 'three'
+  import { face } from '../src/entities/FaceGenerator'
+  import { hair, preloadHair } from '../src/entities/Hair'
+  import { dress } from '../src/customization/WardrobeRegistry'
+  import { initial } from '../src/core/Types'
+  import { AthleteRig, loadAthletes } from '../src/entities/AthleteRig'
+  import { tickKit } from '../src/entities/TeamKit'
+  await Promise.all([preloadHair(), loadAthletes()])
+  const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }),
+    scene = new T.Scene(),
+    cam = new T.PerspectiveCamera(24, 1, 0.01, 20)
+  const sun = new T.DirectionalLight('#fff5e0', 2.2)
+  sun.position.set(-4, 6, 3)
+  scene.add(sun, new T.HemisphereLight('#fffafe', '#ffebdb', 1.65))
+  scene.background = new T.Color('#b6d5e0')
+  window.draw = ({ size, cols, cases, maps = false }) => {
+    const ctx = sheet.getContext('2d')
+    r.setSize(size, size)
+    sheet.width = cols * size
+    sheet.height = Math.ceil(cases.length / cols) * size
+    const pins = {},
+      emotions = [],
+      scales = [],
+      depth = []
+    let gap = 0
+    for (const [j, test] of cases.entries()) {
+      const look = { ...initial, hairColor: test.body === 'male' ? '#422533' : '#963a34', ...test },
+        actor = new T.Group()
+      scene.add(actor)
+      const rig = new AthleteRig(actor, look),
+        head = rig.head,
+        update = face(head, look),
+        move = look.hair >= 0 ? hair(head, look, r) : null
+      if (look.hat) dress(head, rig.back, rig.waist, look)
+      const p = {
+        x: 0,
+        y: 0,
+        z: 0,
+        yaw: 0,
+        speed: test.speed ?? 0,
+        mud: false,
+        down: false,
+        balance: 0,
+        boost: 0,
+        broken: 0,
+        getup: 0,
+        crawl: !!test.crawl,
+        air: false,
+        time: 0,
+        out: false,
+        finished: false,
+        emotion: test.emotion === 'blink' ? 'auto' : test.emotion,
+        ...test.pose,
+      }
+      const m = head.getObjectByName('Kasvot'),
+        base = actor.getObjectByProperty('isSkinnedMesh', true),
+        g = m.geometry
+      if (!head.userData.neckPairs?.length) throw Error('Missing seam')
+      pins[look.body] ??= new Set(head.userData.neckPairs.map((x) => x[1])).size
+      const t = test.emotion === 'blink' ? 4 : 0.5
+      for (let k = 0; k < 8; k++) {
+        if (test.speed) {
+          actor.rotation.y = k * 0.14
+          actor.position.set(0.1 * k, 0, -0.02 * k)
+        }
+        rig.update(1 / 60, p, 'runner')
+        tickKit(rig.model, p, 1 / 60)
+        move?.(k / 60, 1 / 60, p.speed / 6)
+        update(p, t)
+      }
+      const pt = head.localToWorld(new T.Vector3(0, test.close ? -0.036 : -0.02, test.close ? 0.065 : 0))
+      const yaw = test.yaw ?? 0,
+        dist = test.close ? 0.415 : 0.88
+      cam.position
+        .set(Math.sin(yaw), test.pitch ?? 0, Math.cos(yaw))
+        .applyQuaternion(head.getWorldQuaternion(new T.Quaternion()))
+        .multiplyScalar(dist)
+        .add(pt)
+      cam.up.set(0, 1, 0).applyQuaternion(head.getWorldQuaternion(new T.Quaternion()))
+      cam.lookAt(pt)
+      r.render(scene, cam)
+      for (const [a, b] of head.userData.neckPairs)
+        gap = Math.max(
+          gap,
+          base
+            .getVertexPosition(a, new T.Vector3())
+            .applyMatrix4(base.matrixWorld)
+            .distanceTo(
+              new T.Vector3().fromBufferAttribute(g.attributes.position, b).applyMatrix4(head.matrixWorld),
+            ) * 1000,
+        )
+      if (!(gap < 0.001) || !g.attributes.position.array.every(Number.isFinite)) throw Error('Gap ' + gap)
+      emotions.push(m.userData.expression)
+      scales.push(head.getWorldScale(new T.Vector3()).x.toFixed(3))
+      const { map, normalMap, roughnessMap } = m.material
+      if (map.colorSpace !== T.SRGBColorSpace || normalMap.colorSpace || roughnessMap.colorSpace)
+        throw Error('Incorrect colour space')
+      const rough = roughnessMap.image.getContext('2d').getImageData(0, 0, 512, 512),
+        normal = normalMap.image.data
+      const center =
+        4 *
+        (Math.round(256 + (look.body === 'male' ? 29 : 43) * 2.25) +
+          512 * Math.round(256 + (look.body === 'male' ? 25 : 19) * 2.25))
+      depth.push(rough.data[center + 1])
+      if (maps) {
+        const tmp = document.createElement('canvas')
+        tmp.width = tmp.height = 512
+        const data = tmp.getContext('2d')
+        const x = (j % cols) * size,
+          y = Math.floor(j / cols) * size
+        if (j % cols === 0) ctx.drawImage(map.image, x, y, size, size)
+        else {
+          for (let i = 0; i < normal.length; i += 4) {
+            if (j % cols === 1) rough.data.set(normal.subarray(i, i + 3), i)
+            else rough.data[i] = rough.data[i + 2] = rough.data[i + 1]
+          }
+          data.putImageData(rough, 0, 0)
+          ctx.drawImage(tmp, x, y, size, size)
+        }
+      } else ctx.drawImage(r.domElement, (j % cols) * size, Math.floor(j / cols) * size)
+      actor.traverse((o) => {
+        if (o.isMesh) {
+          o.geometry.dispose()
+          o.material.map?.dispose()
+          o.material.dispose()
+          o.skeleton?.dispose()
+        }
+      })
+      actor.removeFromParent()
+      rig.dispose()
+    }
+    return { pins, gap, emotions, scales, depth, memory: r.info.memory, png: sheet.toDataURL().split(',')[1] }
+  }
+  window.ready = true
+</script>

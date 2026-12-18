@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fi"><meta charset="utf-8"><title>Sään koerata</title><link rel="icon" href="data:,"><style>body{margin:0}canvas{display:block}</style>
+<body><canvas id="game"></canvas>
+<script type="module">
+import * as T from 'three'
+import { track } from './src/world/TrackPlan'
+import { recipe } from './src/maps/Blueprint'
+import { ProceduralTerrain } from './src/world/ProceduralTerrain'
+import { ObstacleBuilder } from './src/world/ObstacleBuilder'
+import { RaceWeather } from './src/world/weather/RaceWeather'
+import { Ink } from './src/core/Ink'
+const r=new T.WebGLRenderer({canvas:game,preserveDrawingBuffer:true}), scene=new T.Scene(),camera=new T.PerspectiveCamera(56,innerWidth/innerHeight,.045,285)
+r.setSize(innerWidth,innerHeight);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.info.autoReset=false
+const long=location.search.includes('long'),plan=recipe(42,long?48:6)
+if(long)plan.parts.forEach((v,i)=>{v.gap=26;v.kind=i===46?0:5})
+const course=track(42,plan),terrain=new ProceduralTerrain(course),blocks=new ObstacleBuilder(course),weather=new RaceWeather(scene)
+const sun=new T.DirectionalLight('#fff0d4',2.55)
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.00023;sun.shadow.normalBias=.018
+Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:.2,far:65});sun.shadow.camera.updateProjectionMatrix()
+scene.add(terrain.root,blocks.root,sun,sun.target,new T.HemisphereLight('#d4edff','#e4bc96',1.55))
+const post=new Ink(r,scene,camera);post.resize(innerWidth,innerHeight)
+const mud=course.boxes.find(v=>v.kind==='mud')
+const where={mud:-mud.z,gravel:long?course.finish-66:5,lake:course.water[0]+2,grass:-mud.z,sky:3}
+const gl=r.getContext(),gpu=gl.getExtension('WEBGL_debug_renderer_info')
+window.testRain=(name,type,t=2,hide='')=>{
+ const d=where[name],x=course.path[Math.floor(d)],wet=type==='rain'||type==='storm'
+ const pose={x,y:0,z:-d,mud:name==='mud',yaw:Math.PI,speed:3.6,air:false}
+ camera.position.set(x,2.96,5.25-d);camera.lookAt(x,name==='sky'?3.45:1.14,-d-.63)
+ if(name==='grass'){camera.position.set(x+3.26,.68,2-d);camera.lookAt(x+5.23,.29,-d)}
+ sun.target.position.set(x,1,-d);sun.position.set(x-15,19,-d-21);sun.intensity=wet?(type==='storm'?.72:1.35):2.55
+ scene.fog=new T.FogExp2(0xcfeaf5,wet?(type==='storm'?.034:.021):.009)
+ terrain.update(t);blocks.update(t);weather.update(type,camera,hide==='hub'?undefined:course,t,pose)
+ for(const c of weather.wet.children)c.visible=c.name!==hide
+ r.info.reset();post.draw(.016)
+ return {gpu:gpu&&gl.getParameter(gpu.UNMASKED_RENDERER_WEBGL),finish:course.finish,calls:r.info.render.calls,tris:r.info.render.triangles,drops:weather.shower.streaks.geometry.instanceCount,wet:weather.wet.visible,spray:weather.spray.visible,mem:{...r.info.memory},error:gl.getError()}
+}
+window.rainPixels=()=>{const out=new Uint8Array(innerWidth*innerHeight*4);gl.readPixels(0,0,innerWidth,innerHeight,gl.RGBA,gl.UNSIGNED_BYTE,out);return out}
+window.checkDrops=()=>{
+ const w=weather.shower, data=w.data
+ w.update(course,camera,2,true,1)
+ const i=Array.from({length:data.count},(_,i)=>i).find(i=>data.getW(i)>-.01&&data.getW(i)<0&&Math.abs(data.getX(i))<3&&Math.abs(data.getZ(i)+4)<3)
+ if(i===undefined)throw Error('Ei osumaa radalla')
+ const probe=()=>[data.getX(i),data.getY(i),data.getZ(i),data.getW(i)]
+ const before=probe();w.update(course,camera,2.035,true,1);const after=probe()
+ w.update(course,camera,2,true,1)
+ return {before,after,rewind:probe()}
+}
+window.testRain('mud','clear')
+</script></body></html>

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="fi">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Suunnistuksen kompassikoe</title
+  ><link rel="icon" href="data:," />
+  <style>
+    body {
+      margin: 0;
+      --pad: 14px;
+      --nav: #10273cee;
+      --sun: #ffcf38;
+      color: white;
+      font: 700 14px system-ui;
+    }
+    canvas {
+      display: block;
+    }
+    * {
+      box-sizing: border-box;
+    }
+  </style>
+  <body>
+    <div id="arenaHud">
+      <small>Pullosuunnistus</small><strong></strong>
+      <div id="info"></div>
+      <progress id="aProgress"></progress>
+    </div>
+    <div id="miniHelp"></div>
+    <script type="module">
+      import * as T from 'three'
+      import '@fontsource/barlow-condensed/800-italic.css'
+      import './src/festival/festival.css'
+      import { InputManager } from './src/core/InputManager'
+      import { createQuest } from './src/festival/quests'
+      import { AnimeCharacter } from './src/entities/AnimeCharacter'
+      import { initial } from './src/core/Types'
+      import { release } from './src/core/Dispose'
+      const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+      renderer.toneMapping = T.ACESFilmicToneMapping
+      document.body.append(renderer.domElement)
+      const camera = new T.PerspectiveCamera(),
+        input = new InputManager(renderer.domElement),
+        { keys, taps } = input,
+        results = []
+      input.active = input.arena = true
+      let game, scene
+      function resize() {
+        camera.aspect = innerWidth / innerHeight
+        camera.updateProjectionMatrix()
+        renderer.setSize(innerWidth, innerHeight)
+      }
+      resize()
+      addEventListener('resize', resize)
+      await AnimeCharacter.preload(renderer)
+      const ui = {}
+      function start(field, weather = 'clear') {
+        if (game) {
+          game.dispose()
+          release(scene)
+        }
+        keys.clear()
+        taps.clear()
+        results.length = 0
+        scene = new T.Scene()
+        game = createQuest({
+          field,
+          weather,
+          scene,
+          camera,
+          renderer,
+          keys,
+          taps,
+          seed: 1729,
+          activity: 'hunt',
+          look: { ...initial, color: '#e73837' },
+          name: 'Aino',
+          status(title, detail, ratio) {
+            Object.assign(ui, { title, detail, ratio })
+            document.querySelector('strong').textContent = title
+            info.textContent = detail
+            aProgress.value = ratio
+          },
+          hint(t) {
+            miniHelp.textContent = t
+          },
+          finish(...args) {
+            results.push(args)
+          },
+          pause() {},
+        })
+        return step(1)
+      }
+      function step(n, draw = true) {
+        for (let i = 0; i < n; i++) {
+          game.update(1 / 60)
+          taps.clear()
+        }
+        if (draw) renderer.render(scene, camera)
+        const obj = (name) => scene.getObjectByName(name)
+        return {
+          p: obj('quest-player').position.toArray(),
+          target: obj('quest-target').position.toArray(),
+          ui,
+          results,
+          map: obj('hunt-map')?.scale.x,
+          hint: miniHelp.textContent,
+          flags: scene.getObjectsByProperty('name', 'hunt-control').filter(g => g.visible).length,
+          compass: {dial: Number(miniHelp.textContent.match(/(\d+)° · F/)?.[1])},
+          targetVisible: obj('quest-target').visible,
+          bottle: obj('hunt-bottle')?.visible,
+          calls: renderer.info.render.calls,
+        }
+      }
+      const sample = {
+        use: 'hunt',
+        radius: 20,
+        controls: [
+          { x: 0, z: 5 },
+          { x: 0, z: 12 },
+          { x: 0, z: -5 },
+        ],
+        dots: [
+          { kind: 'fence', x: 0, z: 9 },
+          { kind: 'bale', x: -4, z: 11 },
+          { kind: 'tires', x: 4, z: 10 },
+          { kind: 'rock', x: 5, z: 6 },
+          { kind: 'barrel', x: -3, z: 7 },
+          { kind: 'log', x: -4, z: 4 },
+        ],
+        season: 'autumn',
+        view: 'lake',
+      }
+      start(sample)
+      Object.assign(window, { start, step, sample,
+        chart: () => scene.getObjectByName('hunt-map').material.map.image.toDataURL(),
+      })
+      if (!location.search.includes('manual')) renderer.setAnimationLoop(() => step(1))
+    </script>
+  </body>
+</html>

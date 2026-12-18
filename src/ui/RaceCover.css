@@ -1,0 +1,15 @@
+#raceCover:not([hidden]){position:fixed;inset:0;display:grid;place-items:center;isolation:isolate;z-index:10000;background:linear-gradient(165deg,#267682,#48a7a5 49%,#ffcd81 78%);color:#fff8df;text-align:center;overflow:hidden}
+#raceCover .rcView{position:absolute;inset:0;z-index:-1}
+.rcView svg{position:absolute;bottom:0;left:0;width:100%;height:39%}
+.rcSun{position:absolute;left:73%;top:58%;width:min(27vw,27vh);aspect-ratio:1;border-radius:50%;background:#ffe5a0;box-shadow:0 0 80px #ffdc8590}
+.rcTrees{position:absolute;inset:auto 0 0;height:22%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 128'%3E%3Cpath fill='%230e3346' d='M0 128V96L18 60L10 62L27 25L45 62L37 60L52 90L72 43L63 48L85 0L106 48L97 43L116 90L126 56L144 96V128Z'/%3E%3C/svg%3E") repeat-x bottom/auto 100%}
+#raceCover .rcText{width:min(92vw,840px);transform:translateY(-9vh);text-shadow:0 2px 6px #14364740}
+.rcText small{letter-spacing:.18em;font-size:clamp(10px,2vw,14px);font-weight:900;color:#ffedaf}
+.rcText strong{display:block;font:italic 800 clamp(42px,8vw,94px)/1 'Barlow Condensed',sans-serif;letter-spacing:-.02em;margin:12px auto 28px;text-transform:uppercase}
+.rcText span{font-size:15px;font-weight:800}
+.rcText button{margin:12px auto}
+.rcText button:not([hidden]){display:block}
+.rcLine{height:6px;border-radius:8px;overflow:hidden;background:#10374677;width:min(310px,72vw);margin:0 auto 15px}
+.rcLine:after{content:'';display:block;width:45%;height:100%;border-radius:8px;background:#ffdb73;animation:rcRun .95s ease-in-out infinite alternate}
+@keyframes rcRun{to{transform:translateX(123%)}}
+@media(prefers-reduced-motion:reduce){.rcLine:after{animation:none;width:100%}}

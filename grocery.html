@@ -1,0 +1,58 @@
+<!doctype html>
+<meta charset="utf-8" />
+<link rel="icon" href="data:," />
+<title>Kauppakassit – mallikatselu</title>
+<style>
+  body {
+    margin: 0;
+  }
+  canvas {
+    display: block;
+  }
+</style>
+<script type="module">
+  import * as T from 'three'
+  import { grocery } from './src/entities/Groceries'
+  import { Ink } from './src/core/Ink'
+  const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+  const scene = new T.Scene(),
+    camera = new T.PerspectiveCamera(24, 1, 0.05, 12)
+  r.toneMapping = T.ACESFilmicToneMapping
+  r.toneMappingExposure = 1.01
+  scene.background = new T.Color(0xfff8ef)
+  document.body.append(r.domElement)
+  const key = new T.DirectionalLight(0xffefd5, 2.55)
+  key.position.set(-4, 7, 5)
+  const bags = [grocery(true), grocery(false)]
+  scene.add(...bags, key, new T.HemisphereLight(0xe4f6ff, 0xffd5c6, 1.72))
+  const ink = new Ink(r, scene, camera)
+  function draw(angle = -27, mode = 'pair', outlined = true, tilt = 0.24) {
+    const pair = mode === 'pair',
+      aspect = innerWidth / innerHeight
+    r.setSize(innerWidth, innerHeight)
+    ink.resize(innerWidth, innerHeight)
+    camera.aspect = aspect
+    camera.updateProjectionMatrix()
+    const reach = Math.max(1.65, (pair ? 2.16 : 1.04) / aspect)
+    camera.position.set(0, reach * Math.sin(tilt) - 0.257, reach * Math.cos(tilt))
+    camera.lookAt(0, -0.257, 0)
+    bags.forEach((bag, i) => {
+      bag.visible = pair || mode === (i ? 'tote' : 'paper')
+      bag.rotation.y = T.MathUtils.degToRad(angle)
+      bag.position.x = pair ? (i - 0.5) * 0.443 : 0
+    })
+    r.render(scene, camera)
+    const { calls, triangles } = r.info.render
+    if (outlined) ink.draw(0.016)
+    return { calls, triangles, contextLost: r.getContext().isContextLost() }
+  }
+  const bounds = bags.map((b) => new T.Box3().setFromObject(b, true))
+  Object.assign(window, { draw, bags, bounds })
+  draw()
+  addEventListener('resize', () => {
+    if (r.domElement.width !== innerWidth || r.domElement.height !== innerHeight) draw()
+  })
+  addEventListener('pointermove', (ev) => {
+    if (ev.buttons === 1) draw((360 * ev.clientX) / innerWidth - 180)
+  })
+</script>

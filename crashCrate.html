@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fi">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><link
+    rel="icon"
+    href="data:,"
+  /><title>Koriralli</title>
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      background: #134b54;
+      color: white;
+      font: 700 15px system-ui;
+    }
+    section,
+    aside {
+      position: absolute;
+      background: #152838ed;
+      border-radius: 12px;
+      padding: 12px 18px;
+      pointer-events: none;
+    }
+    section {
+      top: 18px;
+      left: 18px;
+    }
+    aside {
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      white-space: nowrap;
+    }
+    strong {
+      display: block;
+      color: #ffdd65;
+      font-size: 23px;
+    }
+    progress {
+      width: 100%;
+      accent-color: #ffc036;
+    }
+    @media (max-width: 720px) {
+      aside {
+        white-space: normal;
+        width: 80%;
+      }
+      section {
+        font-size: 12px;
+      }
+      strong {
+        font-size: 17px;
+      }
+    }</style
+  ><canvas></canvas>
+  <section>
+    <strong></strong>
+    <div></div>
+    <progress max="1"></progress>
+  </section>
+  <aside></aside>
+  <script type="module" src="/tools/crashCrateDemo.ts"></script>
+</html>

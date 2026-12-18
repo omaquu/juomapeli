@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>Valotesti</title>
+  </head>
+  <body>
+    <canvas id="game"></canvas><button id="options" style="position: fixed; top: 15px; right: 15px">Asetukset</button>
+    <script type="module">
+      import '../src/ui/style.css'
+      import '../src/ui/dialogs.css'
+      import '../src/customization/Studio.css'
+      import { Stage } from '../src/core/Stage'
+      import { Graphics } from '../src/ui/Graphics'
+      import { AnimeCharacter } from '../src/entities/AnimeCharacter'
+      import { initial } from '../src/core/Types'
+      import { InputManager } from '../src/core/InputManager'
+      import * as T from 'three'
+      import { animeAmount, applyAnime } from '../src/core/AnimeShader'
+      // Same material, camera and geometry. Compare raw device bytes, not compressed images.
+      window.compareStock = () => {
+        const r = stage.renderer,
+          s = new T.Scene(),
+          camera = new T.PerspectiveCamera(51, 1, 0.05, 30)
+        camera.position.z = 3
+        const sun = new T.DirectionalLight('white', 2.5),
+          m = new T.MeshStandardMaterial({ color: '#df6a43' })
+        const ball = new T.Mesh(new T.SphereGeometry(1, 48, 36), m),
+          target = new T.WebGLRenderTarget(300, 300)
+        sun.position.set(1, 2, -1)
+        s.add(sun, ball, new T.HemisphereLight('white', '#925684', 1.25))
+        const old = r.getRenderTarget(),
+          gain = animeAmount.value
+        function pixels() {
+          r.setRenderTarget(target)
+          r.render(s, camera)
+          const bytes = new Uint8Array(300 * 300 * 4)
+          r.readRenderTargetPixels(target, 0, 0, 300, 300, bytes)
+          return bytes
+        }
+        try {
+          const stock = pixels()
+          applyAnime(m)
+          animeAmount.value = 0
+          const off = pixels()
+          animeAmount.value = 1
+          const on = pixels()
+          return {
+            off: off.filter((v, i) => v !== stock[i]).length,
+            on: on.filter((v, i) => Math.abs(v - off[i]) > 12).length,
+          }
+        } finally {
+          r.setRenderTarget(old)
+          animeAmount.value = gain
+          target.dispose()
+          m.dispose()
+          ball.geometry.dispose()
+        }
+      }
+      import { track } from '../src/world/TrackPlan'
+      import { RaceWeather } from '../src/world/weather/RaceWeather'
+      const stage = new Stage(),
+        input = new InputManager(stage.renderer.domElement),
+        rain = new RaceWeather(stage.scene)
+      new Graphics(stage)
+      await AnimeCharacter.preload(stage.renderer)
+      const man = new AnimeCharacter(initial),
+        woman = new AnimeCharacter({
+          ...initial,
+          body: 'female',
+          outfit: 3,
+          bottom: 3,
+          color: '#268595',
+          hair: 2,
+          hairColor: '#a5613a',
+        })
+      stage.scene.add(man.root, woman.root)
+      const cfg = { yaw: 0, speed: 0, z: 0, edit: false, face: false, female: false, sky: 'clear', race: false }
+      let road
+      function render(extra = {}) {
+        Object.assign(cfg, extra)
+        const { yaw, speed, z, edit, face, female, sky, race } = cfg
+        if (stage.cabin.root.visible === race) {
+          road ??= track(42)
+          stage.set(road, !race, 42)
+        }
+        const p = {
+          x: 0,
+          y: 0,
+          z,
+          yaw,
+          speed,
+          time: 1.75,
+          air: false,
+          down: false,
+          mud: false,
+          balance: 0,
+          crawl: false,
+          boost: 0,
+          broken: 0,
+          getup: 0,
+          finished: false,
+          out: false,
+          weather: sky,
+        }
+        woman.root.visible = female
+        man.root.visible = !female
+        const actor = female ? woman : man
+        actor.root.position.set(0, 0, z)
+        actor.root.rotation.y = yaw
+        actor.update(0, p, 'runner')
+        stage.snap = true
+        stage.weather = sky
+        stage.view(p, 0.016, input, edit, face)
+        rain.update(sky, stage.camera, race ? road : undefined, p.time, p)
+        stage.draw(0.016, p.time, p.time)
+      }
+      render()
+      Object.assign(window, { stage, input, animeAmount, render, man, woman })
+    </script>
+  </body>
+</html>

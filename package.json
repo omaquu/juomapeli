@@ -1,0 +1,37 @@
+{
+  "name": "suomi-kesaolympialaiset",
+  "version": "1.0.0",
+  "description": "",
+  "scripts": {
+    "test": "tsc --noEmit && tsx tools/sculptControls.ts && tsx tools/sweep.ts && node tools/physics.mjs",
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "broker": "peerjs --port 9031 --host 127.0.0.1",
+    "qa": "node tools/smoke.mjs && node tools/peer.mjs && node tools/race.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "type": "module",
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "0.21.0",
+    "@fontsource-variable/nunito-sans": "5.3.1",
+    "@fontsource/barlow-condensed": "5.3.1",
+    "animejs": "5.0.1",
+    "fabric": "7.4.0",
+    "peerjs": "1.5.5",
+    "three": "0.187.0",
+    "wiggle": "0.0.17"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "@types/three": "0.187.0",
+    "peer": "1.0.2",
+    "playwright": "1.66.0",
+    "prettier": "3.10.3",
+    "tsx": "4.23.16",
+    "typescript": "7.0.2",
+    "vite": "8.4.4"
+  },
+  "private": true
+}

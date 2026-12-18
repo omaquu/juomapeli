@@ -1,0 +1,254 @@
+#events {
+  width: min(1050px, 96vw);
+  padding: 24px;
+  max-height: 95dvh;
+}
+#events h2 {
+  margin-bottom: 18px;
+}
+#events .boardGrid {
+  display: grid;
+  grid-template-columns: 1.55fr 1fr;
+  gap: 25px;
+}
+#events .boardLeft {
+  min-width: 0;
+}
+#modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+  max-height: min(56vh, 590px);
+  overflow: auto;
+  padding: 3px 8px 7px 2px;
+  scrollbar-color: #77a99c transparent;
+}
+#modes small {
+  grid-column: 1/-1;
+  margin: 10px 0 2px;
+  text-transform: uppercase;
+}
+#modes button {
+  font-size: 14px;
+  min-height: 44px;
+  background: #eae8db;
+  color: #193850;
+  box-shadow: none;
+  padding: 9px 11px;
+  text-align: left;
+  white-space: normal;
+}
+#modes button:hover {
+  background: #d6e5d7;
+}
+#modes .selected {
+  background: #ffcb46;
+}
+#modes button span {
+  font-size: 11px;
+  white-space: nowrap;
+}
+#events .boardTabs {
+  display: flex;
+  gap: 5px;
+  padding: 4px;
+  background: #e4e6dc;
+  border-radius: 12px;
+}
+#events .boardTabs button {
+  flex: 1;
+  background: none;
+  color: #15364d;
+  box-shadow: none;
+}
+#events .boardTabs button[aria-pressed="true"] {
+  background: #123854;
+  color: white;
+}
+#events aside {
+  background: #f1eddf;
+  border-radius: 15px;
+  padding: 16px;
+  align-self: start;
+}
+#events aside h3 {
+  margin: 2px 0;
+  font: italic 800 29px "Barlow Condensed";
+  text-transform: uppercase;
+}
+#events aside label {
+  font-size: 14px;
+}
+#events aside select,
+#events aside input:not([type="checkbox"]) {
+  background: white;
+  min-height: 33px;
+  max-width: 49%;
+  font-size: 14px;
+}
+#events .mapSelector {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 15px 0 8px;
+  gap: 4px;
+}
+#events #mapTitle {
+  font-size: 15px;
+}
+#events #selectMap {
+  background: #14665b;
+  color: white;
+  margin: 0;
+  font-size: 12px;
+}
+#events #roster {
+  max-height: 105px;
+  overflow: auto;
+}
+#events #roster label {
+  padding: 3px;
+  margin: 2px 0;
+}
+#drinkNote {
+  font-size: 13px;
+  color: #0c695c;
+}
+#events #start {
+  margin-top: 5px;
+}
+#events #drinkLabel {
+  color: #7b421f;
+}
+#arenaHud,
+#heat,
+#miniHelp {
+  position: absolute;
+  background: var(--nav);
+  border-radius: 11px;
+  padding: 13px 18px;
+  font-size: 14px;
+  max-width: min(400px, 54vw);
+}
+#arenaHud {
+  top: calc(var(--pad) + 85px);
+  left: var(--pad);
+}
+#arenaHud strong {
+  display: block;
+  font:
+    italic 800 30px "Barlow Condensed",
+    sans-serif;
+  line-height: 1.08;
+  margin: 4px 0 7px;
+}
+#aProgress {
+  width: 100%;
+  height: 13px;
+  accent-color: var(--sun);
+}
+#heat {
+  top: var(--pad);
+  left: 50%;
+  transform: translateX(-50%);
+  color: var(--sun);
+  max-width: 39vw;
+}
+#miniHelp {
+  bottom: var(--pad);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 325px);
+  text-align: center;
+}
+#yield,
+#podium {
+  position: absolute;
+  bottom: var(--pad);
+  right: var(--pad);
+  font-size: 13px;
+}
+#ranking b {
+  white-space: normal;
+  font-size: 14px;
+  text-align: right;
+}
+#advance:not([hidden]) + #again {
+  background: #dce1db;
+  font-size: 14px;
+}
+#results {
+  width: min(490px, 94vw);
+}
+#events #roster:empty:after {
+  content: "Valitse pelaajat";
+}
+@media (max-width: 1030px) {
+  #heat {
+    display: none;
+  }
+  #modes {
+    grid-template-columns: 1fr;
+  }
+  #events .boardGrid {
+    grid-template-columns: 1fr 1fr;
+  }
+  header #brand {
+    display: none;
+  }
+  header {
+    justify-content: flex-end;
+  }
+  #arenaHud {
+    top: var(--pad);
+    max-width: 50vw;
+    font-size: 12px;
+  }
+  #arenaHud strong {
+    font-size: 22px;
+  }
+}
+@media (max-width: 700px) {
+  #events .boardGrid {
+    display: block;
+  }
+  #events aside {
+    margin-top: 13px;
+  }
+  #modes {
+    max-height: 38vh;
+  }
+  #miniHelp {
+    max-width: 95vw;
+    bottom: 74px;
+    font-size: 12px;
+  }
+  #events {
+    padding: 17px;
+  }
+  #events aside {
+    padding: 10px;
+  }
+  #events .boardTabs button {
+    font-size: 13px;
+  }
+  #events h2 {
+    font-size: 32px;
+    margin-bottom: 12px;
+  }
+  #help {
+    bottom: 70px !important;
+    max-width: 92vw !important;
+  }
+  nav {
+    justify-content: flex-end;
+  }
+  #arenaHud {
+    max-width: 65vw;
+    padding: 9px;
+  }
+  #yield {
+    font-size: 12px;
+  }
+}

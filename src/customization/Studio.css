@@ -1,0 +1,54 @@
+/* Same north-coast colours and display type as the race board. */
+#editor[open] {display:flex;flex-direction:column;gap:12px;width:min(410px,48vw);height:min(740px,94dvh);padding:20px;overflow:hidden;isolation:isolate;box-shadow:0 12px 50px #0822335e}
+#editor .studioTitle{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#editor .studioTitle h2{font-size:36px;margin:0;line-height:1}
+#editor .studioTitle select{min-height:38px;flex:none;width:110px}
+#editor .studioTitle small{font-size:10px;display:block;margin-bottom:3px}
+#editor .studioTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;background:#e6e5d7;border-radius:13px}
+#editor button{font-size:14px;min-height:37px;box-shadow:none;padding:6px;line-height:1.15}
+#editor .studioTabs button{color:var(--ink);background:transparent;font-weight:840}
+#editor .studioTabs button:hover,#editor .studioTabs button[aria-pressed=true]{color:white;background:#126470}
+#editor .studioTabs button[aria-pressed=true]{box-shadow:0 2px 3px #002b3930}
+#editor #wardrobe{overflow-y:auto;flex:1;min-height:0;scrollbar-color:#97b5ad transparent;scrollbar-width:thin;padding:0 6px 6px 2px;touch-action:pan-y;overscroll-behavior:contain}
+#editor #wardrobe label{display:grid;grid-template-columns:minmax(80px,31%) minmax(0,1fr) 40px;font-size:14px;font-weight:800;gap:8px;align-items:center;margin:8px 0}
+#editor #wardrobe label:first-child{margin-top:2px}
+#editor #wardrobe :is(select,input){width:100%;max-width:100%;min-height:38px;border-radius:9px}
+#editor #wardrobe select{padding-inline:7px;min-width:0;text-overflow:ellipsis}
+#editor #wardrobe select:last-child{grid-column:2/-1}
+#editor #wardrobe input[type=range]{accent-color:#077775;padding:0;margin:0;height:30px;min-height:30px;cursor:grab;touch-action:pan-y;background:transparent}
+#editor #wardrobe input[type=color]{height:38px;padding:3px}
+#editor #wardrobe input[type=color]::-webkit-color-swatch{border:0;border-radius:5px}
+#editor output{font-size:13px;font-variant-numeric:tabular-nums;color:#07515e;text-align:right}
+#editor #chestPair{margin:0 0 6px;padding:0 8px;border-radius:9px;background:#0d76670c}
+#editor #chestPair summary{cursor:pointer;padding:8px 0;color:#11606a;font-size:13px;font-weight:840}
+#editor #chestPair[open]{padding-bottom:2px}
+#editor .panelNote{font-size:13px;color:#49646c;line-height:1.35;margin:10px 0 2px}
+#editor .stack{display:flex;gap:6px;align-items:center;justify-content:space-between}
+#editor .stack button{flex:1}
+#editor .stack button:not(.gold){background:#e2e8dd;color:var(--ink)}
+#editor .stack button:hover:not(:disabled),#editor .stack [aria-pressed=true]:not(.gold){background:#17666a;color:white}
+#editor .studioTools{padding-top:12px;border-top:1px solid #12375b24;display:grid;gap:8px}
+#editor .studioTools .gold{flex:1.6}
+#editor .studioTools .gold:hover{background:#ffde78}
+#editor .studioTools #rotate,#editor .studioTools #stride,#editor .studioTools #zoom{background:var(--ink);color:var(--paper)}
+#editor .studioTools #rotate:hover,#editor .studioTools #stride:hover,#editor .studioTools #zoom:hover{background:#195970}
+#editor #wardrobe #hair{grid-column:1/-1}
+#editor .hairCount{font-size:13px;font-variant-numeric:tabular-nums;min-width:92px;text-align:center}
+#editor .hairShelf{display:flex;gap:8px;margin:10px 0}
+#editor .hairShelf input{flex:1}
+#editor .hairShelf button{width:44px;background:#f2dec1;color:var(--ink)}
+#editor .hairShelf button[aria-pressed=true]{background:var(--sun)}
+#editor .styleMark{font-size:11px;color:#0c6364;font-weight:900;letter-spacing:1.2px;margin:14px 0 7px;text-transform:uppercase}
+#editor .styleMark:first-child{margin-top:0}
+#editor .palette{flex-wrap:wrap;display:flex;gap:7px}
+#editor .palette button{padding:0;width:30px;height:30px;min-height:30px;border-radius:50%;border:2px solid #102f4922}
+#editor .palette button[aria-pressed=true]{outline:2px solid #167579;outline-offset:1px}
+#editor :focus-visible{outline-offset:0}
+#editor .studioTitle #undo{background:none;color:#11606a;padding:3px;white-space:normal}
+#editor .stack .wear:not([aria-pressed=true]){border:1px dashed #7b958f}
+#options{padding-inline:11px}
+@media (max-width:1090px){#hud>header nav{gap:6px;flex-wrap:wrap;justify-content:flex-end}#hud>header nav button{padding-inline:10px}#hud>header nav kbd{display:none}}
+@media (max-width:955px){#brand{display:none}#hud>header nav{width:100%}}
+@media (max-width:780px),(max-height:660px){#editor[open]{gap:7px;padding:12px}#editor .studioTitle h2{font-size:26px}#editor .studioTitle small{display:none}#editor button{font-size:13px;min-height:33px}#editor .studioTitle select{min-height:33px;width:90px;padding:4px}#editor .studioTools{padding-top:5px;gap:4px}#editor #wardrobe label{font-size:13px;margin:6px 0;gap:5px}}
+@media (max-width:610px){#editor[open]{width:100%;max-width:100%;margin:auto 0 0;height:49dvh;padding:9px 14px max(9px,env(safe-area-inset-bottom));gap:6px}#editor .studioTitle h2{font-size:24px}#editor .studioTitle small{display:none}#editor .studioTabs{grid-template-columns:repeat(6,1fr);padding:3px;gap:1px}#editor .studioTabs button{font-size:12px;padding:3px 1px;letter-spacing:-.25px}#editor button{min-height:32px;font-size:13px}#editor .studioTools{gap:5px;padding-top:5px}}
+@media (max-height:525px){#editor[open]{overflow-y:auto;touch-action:pan-y}#editor #wardrobe{flex:none;overflow:visible}}

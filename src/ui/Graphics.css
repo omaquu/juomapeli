@@ -1,0 +1,201 @@
+body:has(#graphics[open]) #hud > :is(header, #talk, #help, #chat) {
+  opacity: 0;
+}
+#graphics {
+  width: min(386px, 94vw);
+  max-height: calc(100dvh - 2 * var(--pad));
+  margin: auto max(var(--pad), env(safe-area-inset-right)) auto auto;
+  padding: clamp(17px, 2vw, 26px);
+  box-shadow: 0 16px 64px #071a2a57;
+  border-top: 5px solid var(--sun);
+  font-variant-numeric: tabular-nums;
+  overscroll-behavior: contain;
+}
+#graphics::backdrop {
+  backdrop-filter: none;
+  background: linear-gradient(90deg, transparent 40%, #081f365e);
+}
+#graphics h2 {
+  margin: 0 0 20px;
+  font-size: 41px;
+}
+#graphics fieldset {
+  border: 0;
+  padding: 0;
+  margin: 0 0 15px;
+  min-width: 0;
+}
+#graphics legend,
+#graphics label {
+  font-size: 16px;
+  font-weight: 850;
+  padding: 0;
+  margin: 0;
+}
+#graphics label {
+  min-height: 44px;
+  cursor: pointer;
+}
+#graphics .quality,
+#graphics .actions {
+  display: flex;
+  gap: 6px;
+}
+#graphics .quality {
+  margin: 7px 0 6px;
+}
+#graphics .quality button,
+#graphics .actions button {
+  flex: 1;
+  padding-inline: 5px;
+  font-size: 14px;
+  min-height: 44px;
+}
+#graphics .quality button:not([aria-pressed='true']),
+#videoReset {
+  color: var(--ink);
+  background: #e7e8de;
+  box-shadow: none;
+}
+#graphics .quality button:not([aria-pressed='true']):hover,
+#videoReset:hover {
+  background: #d3e6dc;
+}
+#graphics .quality [aria-pressed='true'] {
+  box-shadow: inset 0 -4px 0 #10ac9a;
+  color: white;
+}
+#graphics .detail {
+  display: block;
+  color: #46606a;
+  font-size: 13px;
+  font-weight: 720;
+}
+#graphics output,
+#fpsSample {
+  color: #046960;
+  font-weight: 900;
+}
+#graphics #animeLevel {
+  display: block;
+  width: 100%;
+  max-width: none;
+  margin: -4px 0;
+  padding: 0;
+  background: none;
+  accent-color: #04776f;
+  cursor: pointer;
+  min-height: 36px;
+}
+#graphics .endpoints {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+#graphics kbd {
+  font-size: 12px;
+  color: #42626a;
+  margin-left: 4px;
+}
+#graphics input[type='checkbox'] {
+  appearance: none;
+  cursor: pointer;
+  flex: none;
+  width: 44px;
+  max-width: none;
+  height: 25px;
+  padding: 3px;
+  border-radius: 22px;
+  background: #60737a;
+  margin: 0;
+}
+#graphics input[type='checkbox']::before {
+  content: '';
+  display: block;
+  width: 19px;
+  height: 19px;
+  background: white;
+  border-radius: 50%;
+}
+#graphics input:checked {
+  background: #04776f;
+}
+#graphics input:checked::before {
+  margin-left: auto;
+}
+#graphics .speed {
+  margin: 8px 0 16px;
+  padding-top: 13px;
+  border-top: 1px solid #163b4b2e;
+}
+#graphics .speed label + label {
+  margin-top: 6px;
+}
+#graphics select {
+  flex: 0 1 124px;
+  font-size: 15px;
+  cursor: pointer;
+}
+#graphics #squeezeMode {
+  flex: 0 0 154px;
+  min-height: 44px;
+}
+#graphics #squeezeInfo {
+  margin: 4px 0 12px;
+  text-wrap: pretty;
+}
+#graphics #videoDone {
+  flex: 1.6;
+  font-size: 16px;
+}
+#graphics #videoWarning {
+  font-size: 13px;
+  margin-top: 10px;
+  color: #963726;
+}
+#fpsSample {
+  margin-left: 7px;
+  font-size: 14px;
+}
+#fpsMeter {
+  position: fixed;
+  right: max(var(--pad), env(safe-area-inset-right));
+  bottom: calc(52px + max(var(--pad), env(safe-area-inset-bottom)));
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  background: var(--nav);
+  color: var(--aqua);
+  padding: 6px 11px;
+  border-radius: 8px;
+  pointer-events: none;
+  z-index: 4;
+}
+@media (max-width: 740px) {
+  #graphics {
+    margin: auto auto max(8px, env(safe-area-inset-bottom));
+    max-height: 66dvh;
+  }
+  #graphics::backdrop {
+    background: linear-gradient(transparent, #081f365e);
+  }
+  #fpsMeter {
+    bottom: auto;
+    top: 2px;
+    right: 3px;
+    padding: 1px 5px;
+    font-size: 11px;
+  }
+}
+@media (max-height: 660px) {
+  #graphics h2 {
+    font-size: 32px;
+    margin-bottom: 12px;
+  }
+  #graphics fieldset,
+  #graphics .speed {
+    margin-bottom: 6px;
+  }
+  #graphics .speed {
+    padding-top: 6px;
+  }
+}

@@ -1,0 +1,97 @@
+<!doctype html><meta charset="utf-8" /><title>Urheilijat · sovitus</title
+><style>
+  * {
+    margin: 0;
+  }
+  canvas {
+    display: block;
+  }
+</style>
+<script type="module">
+  import * as T from 'three'
+  import { AnimeCharacter } from './src/entities/AnimeCharacter'
+  import { initial } from './src/core/Types'
+  const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+  r.setSize(innerWidth, innerHeight)
+  document.body.appendChild(r.domElement)
+  const scene = new T.Scene()
+  scene.background = new T.Color('#bad5de')
+  const sun = new T.DirectionalLight('#fff2d6', 2.2)
+  sun.position.set(-4, 6, 3)
+  scene.add(sun, new T.HemisphereLight('#fffafe', '#ffebdb', 1.65), new T.GridHelper(8, 16))
+  const cam = new T.PerspectiveCamera(26, innerWidth / innerHeight, 0.02, 50)
+  await AnimeCharacter.preload(r)
+  let actors = [],
+    box
+  const v = new T.Vector3()
+  window.show = ({
+    yaw = 0,
+    speed = 0,
+    mode = 'runner',
+    hat = 0,
+    decor = 0,
+    hair = 0,
+    outfit = 0,
+    eye = 0,
+    face = false,
+    mud = false,
+    down = false,
+    crawl = false,
+    air = false,
+    frames = 18,
+    rev = false,
+  } = {}) => {
+    actors.forEach((a) => a.dispose())
+    actors = []
+    box?.removeFromParent()
+    const pair = mode === 'pair',
+      beer = mode === 'beer'
+    for (let i = 0; i < 2; i++) {
+      const female = !!i !== rev
+      const a = new AnimeCharacter({
+        ...initial,
+        body: female ? 'female' : 'male',
+        hairColor: female ? '#bb5635' : '#392034',
+        hair: hair + i,
+        eye: eye + i,
+        outfit: (outfit + i) % 4,
+        color: female ? '#2389ba' : '#e44131',
+        hat: hat ? hat + i - 1 : 0,
+        decor: decor ? decor + i - 1 : 0,
+      })
+      if (i && pair) {
+        actors[0].root.add(a.root)
+        a.root.position.set(0, 1.02, -0.26)
+      } else {
+        scene.add(a.root)
+        a.root.position.x = pair ? 0 : (i - 0.5) * (face ? 0.45 : 1.04)
+        a.root.rotation.y = yaw
+      }
+      if (beer) {
+        box = new T.Mesh(new T.BoxGeometry(0.6, 0.24, 0.4), new T.MeshStandardMaterial({ color: '#e4ae2d' }))
+        a.root.add(box)
+        box.position.set(0, crawl ? 0.33 : 1.04, 0.47)
+      }
+      actors.push(a)
+    }
+    for (let k = 0; k < frames; k++)
+      actors.forEach((a, i) =>
+        a.update(1 / 60, { speed, crawl, mud, down, air, balance: 0 }, pair ? (i ? 'rider' : 'carrier') : mode),
+      )
+    const y = face ? 1.64 : 0.95
+    cam.position.set(0, y, face ? 1.27 : 4.55)
+    cam.lookAt(0, y, 0)
+    r.render(scene, cam)
+    window.actors = actors
+    window.T = T
+    window.renderer = r
+    window.scene = scene
+    window.cam = cam
+    return actors.map((a) => {
+      let b = new T.Box3().setFromObject(a.root, true)
+      return [b.min.toArray(), b.max.toArray()].map((v) => v.map((n) => +n.toFixed(3)))
+    })
+  }
+  window.loadPhysics = () => import('@dimforge/rapier3d-compat')
+  window.show()
+</script>

@@ -1,0 +1,110 @@
+<!doctype html><meta charset="utf-8"><link rel="icon" href="data:,"><style>body{margin:0}canvas{display:block}</style>
+<script type="module">
+import * as T from 'three'
+import {ObstacleBuilder} from '../src/world/ObstacleBuilder'
+import {ProceduralTerrain} from '../src/world/ProceduralTerrain'
+import {track} from '../src/world/TrackPlan'
+import {recipe,layout} from '../src/maps/Blueprint'
+import {InputManager} from '../src/core/InputManager'
+import {PhysicsSimulation} from '../src/core/PhysicsSimulation'
+import R from '@dimforge/rapier3d-compat'
+import {Ink} from '../src/core/Ink'
+import {release} from '../src/core/Dispose'
+import {center} from '../src/world/CheckpointSystem'
+import {CabinLight} from '../src/core/CabinLight'
+const r=new T.WebGLRenderer({preserveDrawingBuffer:true,antialias:false}); r.setSize(1024,576);document.body.appendChild(r.domElement)
+r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.01;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,16/9,.045,285),light=new CabinLight(scene,new T.Group()),gl=r.getContext()
+scene.fog=new T.FogExp2('#cfeaf5',.009);scene.background=new T.Color('#cfeaf5')
+const plan={name:'Kenkä',seed:42,use:'track',parts:[0,1,3,7,6].map((kind,i)=>({kind,id:i+1,gap:i===4?20:9,offset:i===4?24:0}))}
+const c=track(42,plan),[a,h,w,k,b]=layout(plan).items.map(p=>p.start)
+let race=new ObstacleBuilder(c),land=new ProceduralTerrain(c);scene.add(land.root,race.root)
+const input = new InputManager(r.domElement);input.active=true
+await R.init()
+window.real=()=>{
+ const sim=new PhysicsSimulation({mode:'solo',course:c,rhythm:false,spawnX:0,eliminate:false})
+ let sand=0,mud=0;const g=race.prints.grid
+ for(let i=0;i<600;i++){
+  sim.tick(input.read(true));const p=sim.pose
+  const v=g.version;race.footstep('pelaaja',p)
+  if(v!==g.version){if(p.mud)mud++;else sand++}
+  race.update(p.time);if(-p.z>a+7)break
+ }
+ const d=-sim.pose.z;sim.dispose();race.update(0);return {sand,mud,d}
+}
+const shots={sand:[.62,.65,-4.7,0,0,-6.15],mud:[.64,.69,1.12-a,0,-.16,-a-1.6],hill:[.68,1.18,1.2-h,0,.7,-h-3.1],wall:[1.37,1.94,4.7-w,0,.77,-w],crag:[1.9,2.52,6.45-k,0,1.51,-k],slope:[10,8.5,-k-9,0,1.36,-k-5],bend:[2,12,2-b,2,0,12-b]}
+shots.clay=[.56,.54,-a-1.6,0,-.17,-a-3.06]
+window.shot=(name,t=18)=>{
+ const s=shots[name],p=new T.Vector3(...s.slice(3));camera.position.set(...s.slice(0,3));camera.lookAt(p);light.update(false,false,p,p,'clear',scene.fog)
+ race.update(t);land.update(t);r.render(scene,camera)
+}
+const pixels=n=>{shot(n);const p=new Uint8Array(1024*576*4);gl.readPixels(0,0,1024,576,gl.RGBA,gl.UNSIGNED_BYTE,p);return p}
+const diff=(a,b)=>{let n=0;for(let i=0;i<a.length;i+=4)if(Math.abs(a[i]-b[i])+Math.abs(a[i+1]-b[i+1])+Math.abs(a[i+2]-b[i+2])>12)n++;return n}
+const walk=(id,x,d,extra={})=>race.footstep(id,{x,y:d>a&&d<a+7?-.18:0,z:-d,time:d*.4,speed:2.5,yaw:Math.PI,mud:d>a&&d<a+7,...extra})
+window.run=()=>{
+ const blank=pixels('sand'),basin=pixels('clay')
+ for(const field of ['air','crawl','climbing','down','out','finished'])for(let i=0;i<190;i++)walk(field,0,i*.05,{[field]:true})
+ const skip=diff(blank,pixels('sand'))
+ for(let i=0;i<490;i++)for(const [id,x] of [['vasen',0],['oikea',-.86]])walk(id,x,i*.05)
+ const sand=pixels('sand'),mud=pixels('clay')
+ const ink=race.prints, copy=new ObstacleBuilder(c),isolated=copy.prints.grid!==ink.grid&&!copy.prints.grid.image.data.some(Boolean);release(copy.root)
+ ink.parallax.value=0;const parallax=diff(sand,pixels('sand')),mudParallax=diff(mud,pixels('clay'));ink.parallax.value=1
+ const before=pixels('hill');race.update(19);r.render(scene,camera);const after=new Uint8Array(before.length);gl.readPixels(0,0,1024,576,gl.RGBA,gl.UNSIGNED_BYTE,after)
+ let maxError=0,grass=0,grips=0,handles=0,bendVertices=0
+ race.root.updateMatrixWorld(true)
+ race.root.traverse(m=>{
+ if(m.name==='Mäkiheinä'){
+ const v=m.geometry.attributes.shoot;grass+=v.count
+ for(let i=0;i<v.count;i++){
+ const z=v.getZ(i),floor=c.boxes.find(f=>f.kind==='ice'&&Math.abs(z-f.z-f.h*.5*Math.sin(f.rx))<=f.d*.5*Math.cos(f.rx)+1e-4)
+ maxError=Math.max(maxError,Math.abs(v.getY(i)+.008-floor.y-floor.h/(2*Math.cos(floor.rx))+(z-floor.z)*Math.tan(floor.rx)))
+ }}
+ if(m.name==='Kiipeilyotteet')grips+=m.count
+ if(m.name==='Nousukahvat'||m.name==='Kiipeilyotteet'){
+  const mat=new T.Matrix4(),point=new T.Vector3(),rail=m.name==='Nousukahvat'
+  if(rail)handles+=m.count
+  m.geometry.computeBoundingBox()
+  for(let i=0;i<m.count;i++){
+   m.getMatrixAt(i,mat);point.setFromMatrixPosition(mat).applyMatrix4(m.matrixWorld)
+   const cliff=c.boxes.find(v=>v.kind==='climb'&&Math.abs(v.z+v.d/2-point.z)<.1)
+   const rows=rail?1:cliff.mountain?8:4,top=cliff.y+cliff.h/2
+   maxError=Math.max(maxError,Math.abs(point.x-cliff.x-(Math.floor(i/rows)-7.5)*.54),Math.abs(point.z-cliff.z-cliff.d/2-(rail?.058:0)),Math.abs(point.y-(rail?top:top*(.5+i%rows)/rows)))
+   if(rail)maxError=Math.max(maxError,Math.abs(m.geometry.boundingBox.max.y-1.15))
+  }
+ }
+ if(m.material?.soleGrid&&m.name!=='Saviharjanteet'){
+ const v=m.geometry.attributes.position
+ for(let i=0;i<v.count;i++)if(Math.abs(v.getY(i))<.0001&&v.getZ(i)<-k-16){bendVertices++;maxError=Math.max(maxError,Math.abs(Math.abs(v.getX(i)-center(c,-v.getZ(i)))-4.3))}
+ }
+ })
+ race.update(0);const replay=diff(blank,pixels('sand'))
+ for(let i=0;i<490;i++)for(const [id,x] of [['vasen',0],['oikea',-.86]])walk(id,x,i*.05)
+ return {gpu:gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),sand:diff(blank,sand),mud:diff(basin,mud),wind:diff(before,after),parallax,mudParallax,replay,skip,grass,grips,handles,bendVertices,maxError,isolated}
+}
+window.testMemory=async()=>{
+ const disposed=[],frames=[],views={}
+ for(const n of Object.keys(shots)){shot(n);views[n]={calls:r.info.render.calls,tris:r.info.render.triangles}}
+ for(let i=0;i<70;i++){
+ await new Promise(requestAnimationFrame);const t=performance.now();shot('hill',20+i/60);if(i>9)frames.push(t-prev);var prev=t
+ }
+ frames.sort((a,b)=>a-b)
+ for(let i=0;i<3;i++){
+ release(race.root);release(land.root);r.render(scene,camera);disposed.push({...r.info.memory,programs:r.info.programs.length})
+ race=new ObstacleBuilder(c);land=new ProceduralTerrain(c);scene.add(land.root,race.root);for(const n of Object.keys(shots))shot(n)
+ }
+ return {views,frameMs:{median:frames[30],p95:frames[56]},disposed}
+}
+window.lake=()=>{
+ release(race.root);release(land.root)
+ const route=track(42,{...recipe(42),view:'lake'})
+ race=new ObstacleBuilder(route);land=new ProceduralTerrain(route);scene.add(race.root,land.root)
+ const shore=land.root.getObjectByName('Järvenselkä'),q=shore.geometry.attributes.position
+ let error=0
+ for(let i=0;i<q.count;i+=2)error=Math.max(error,Math.abs(q.getX(i)+shore.position.x-center(route,-q.getZ(i)-shore.position.z)-5.5))
+ const mountain=route.boxes.find(v=>v.mountain),z=mountain.z+mountain.d/2
+ shots.lake=[mountain.x-1.5,4.76,z+8,mountain.x+1,1.31,z]
+ const post=new Ink(r,scene,camera);post.resize(1024,576);shot('lake');post.draw(1/60,true)
+ return {error,length:route.finish,bytes:race.prints.grid.image.data.length}
+}
+window.testReady=true
+</script>

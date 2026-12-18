@@ -1,0 +1,66 @@
+#mapEditor{width:min(1450px,97vw);max-width:97vw;height:min(855px,96dvh);max-height:96dvh;padding:0;background:#fffaf0;color:#153551}
+#mapEditor[open]{display:flex;flex-direction:column}
+#mapEditor .mtop,#mapEditor .mrow,#mapEditor .mtools,#mpalette,#mbrush,#msections{display:flex;align-items:center;gap:8px}
+#mapEditor .mtop{padding:13px 20px;background:#102f47;color:white;justify-content:space-between}
+#mapEditor h2{margin:0;font-size:33px}
+#mapEditor .mtools button:not(.gold){background:#23506a}
+#mapEditor button{font-size:14px;min-height:36px;padding:7px 12px;border-radius:8px;gap:5px}
+#mapEditor button:disabled{opacity:.42}
+#mapEditor button:hover{filter:brightness(1.1)}
+#mapEditor button.active,#mapEditor #mbrush [aria-pressed=true],#mapEditor #msections [aria-pressed=true]{background:#08775e;color:white}
+#mapEditor .mgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:0;flex:1}
+#mapEditor .mwork,#mapEditor aside,#mselected,#mplaced,#mapEditor .msettings{display:flex;flex-direction:column;gap:10px}
+#mapEditor .mwork,#mapEditor aside{padding:16px;min-height:0;overflow:auto}
+#mapEditor aside{background:#efeadd;border-left:1px solid #d6cebe}
+#mapEditor #mapCanvas,#mpad{min-height:220px;flex:1;height:0;overflow:hidden;border:1px solid #c8d6cf;border-radius:14px;touch-action:none}
+#mpad{min-height:290px;display:grid;place-items:center;grid-template-rows:minmax(0,1fr);background:#eff3e9}
+#mfield{display:block;touch-action:none}
+#mapEditor .mspace{flex:1}
+#mapEditor input,#mapEditor select,#mapEditor textarea{font:inherit;background:#fff;color:#12364d;border:1px solid #cdd5cd;border-radius:8px;max-width:100%;padding:7px 9px;min-height:32px;flex:none}
+#mapEditor #mname{flex:1;font-size:18px;font-weight:900}
+#mapEditor #muse{font-size:16px;font-weight:900;background:#cbe9df;border-color:#94c5b9}
+#mtotal{font-size:14px}
+#mapEditor input[type=range]{accent-color:#147d70;min-height:16px;margin:0;padding:0;width:100%;background:none}
+#mapEditor #mpan{height:16px}
+#mapEditor aside label{margin:0}
+#mapEditor aside label input,#mapEditor aside label select{width:53%;font-size:14px}
+#mapEditor output{color:#016859;font-weight:900}
+#mhint,#mdetail,#mmsg,#mpoints{font-size:14px;font-weight:770;color:#425d60;margin:0}
+#mapEditor small{font-size:11px;letter-spacing:1.55px}
+#mapEditor #msections{gap:4px;overflow-x:auto;flex:none;padding:2px 0 5px;scrollbar-width:thin}
+#mapEditor #msections button,#mapEditor #mbrush button{color:#12364d;background:#e1e9e3;box-shadow:none;padding:6px 10px}
+#mapEditor #msections button{font-size:13px;min-height:31px;flex:1 0 max-content}
+#mpalette,#mbrush,#mapEditor .mrow{flex-wrap:wrap}
+#mpalette{margin-top:7px}
+#mbends{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#mapEditor #mbends button{color:#fff;background:#12675e;box-shadow:none;padding-inline:10px}
+#mapEditor #mbends #mstraight{background:#e1e9e3;color:#12364d}
+#mbendPart{min-width:110px;font-size:15px}
+@media(max-width:620px){#mbendPart{flex-basis:100%}#mbends{gap:4px}#mapEditor #mbends button{padding-inline:6px;flex:auto}}
+#mpalette button,#mbrush button{flex:auto}
+#mbrush span{width:22px;border-radius:50%;height:22px;display:grid;place-items:center;color:white}
+#mview{display:block;width:100%;height:auto;max-height:17dvh;object-fit:cover;flex:none;border-radius:10px}
+#mapEditor aside,#mselected,#mapEditor .msettings{gap:8px}
+#mapEditor aside .mrow button{padding:8px;flex:1}
+#mapEditor textarea{resize:vertical;min-height:52px;font:13px monospace;overflow-wrap:anywhere}
+#mapEditor #mpoints{max-height:280px;overflow:auto}
+#mpoints div{display:flex;align-items:center;gap:5px;border-bottom:1px solid #13365126;padding:4px 0}
+#mapEditor #mpoints button{min-height:30px;padding:4px 10px}
+#mpoints button:first-child{margin-left:auto}
+@media(max-width:870px){
+ #mapEditor .mgrid{display:block;overflow:auto}
+ #mapEditor .mwork,#mapEditor aside{overflow:visible;padding:12px;gap:8px}
+ #mapEditor .mtop{padding:10px;flex-wrap:wrap}
+ #mapEditor .mtools{flex-wrap:wrap;gap:5px}
+ #mapEditor button{padding:7px;font-size:12px}
+ #mapEditor h2{font-size:24px}
+ #mapEditor #mapCanvas{min-height:235px}
+ #mapEditor #mpad{min-height:min(86vw,410px)}
+ #mapEditor #mname{min-width:120px;font-size:15px}
+ #mapEditor #muse{font-size:14px}
+ #mapEditor #mbrush,#mapEditor .mrow,#mpalette{gap:5px}
+ #mapEditor #mbrush button{padding:5px}
+ #mapEditor #mview{max-width:360px}
+ #mapEditor #mmsg{flex:1;font-size:12px}
+}
+@media(max-width:575px){#mapEditor h2{display:none}#mapEditor .mtools{flex:1}#mapEditor .mtools button{flex:auto;padding-inline:5px}#mapEditor #mtotal{flex:auto}}

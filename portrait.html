@@ -1,0 +1,124 @@
+<!doctype html><meta charset="utf-8" /><title>Muotokuvien sovitus</title><link rel="icon" href="data:," /><style>
+  * {
+    margin: 0;
+  }
+  canvas {
+    display: block;
+  }
+</style>
+<body>
+  <canvas id="sheet"></canvas>
+  <script type="module">
+    import * as T from 'three'
+    import { face } from './src/entities/FaceGenerator'
+    import { hair, preloadHair, hairNames } from './src/entities/Hair'
+    import { dress } from './src/customization/WardrobeRegistry'
+    import { initial } from './src/core/Types'
+    import { AthleteRig, loadAthletes } from './src/entities/AthleteRig'
+    await Promise.all([preloadHair(), loadAthletes()])
+    const r = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+    const ctx = sheet.getContext('2d')
+    const scene = new T.Scene()
+    scene.background = new T.Color('#afcdd9')
+    const sun = new T.DirectionalLight('#fff5e0', 2.2)
+    sun.position.set(-4, 6, 3)
+    scene.add(sun, new T.HemisphereLight('#fffafe', '#ffebdb', 1.65))
+    const cam = new T.PerspectiveCamera(24, 1, 0.01, 20)
+    window.draw = ({ cases, size = 320, columns = 4 }) => {
+      r.setSize(size, size)
+      sheet.width = size * columns
+      sheet.height = size * Math.ceil(cases.length / columns)
+      let n = 0,
+        seams = {}
+      for (const [
+        j,
+        {
+          female = true,
+          yaw = 0,
+          index = 0,
+          hat = 0,
+          eye = 0,
+          body = false,
+          state = '',
+          color = '#804237',
+          speed = 0,
+        },
+      ] of cases.entries()) {
+        const look = { ...initial, hair: index, body: female ? 'female' : 'male', eye, hairColor: color, hat }
+        const actor = new T.Group()
+        scene.add(actor)
+        const rig = body ? new AthleteRig(actor, look) : null,
+          head = rig?.head ?? actor
+        const update = face(head, look)
+        const move = index >= 0 ? hair(head, look, r) : null
+        if (hat) dress(head, new T.Group(), new T.Group(), look)
+        const pose = {
+          x: 0,
+          y: 0,
+          z: 0,
+          yaw: 0,
+          speed,
+          mud: state === 'grit',
+          down: state === 'panic',
+          balance: 0,
+          boost: 0,
+          broken: 0,
+          getup: 0,
+          crawl: false,
+          air: false,
+          time: 0,
+          out: false,
+          finished: false,
+        }
+        for (let k = 0; k < 8; k++) {
+          rig?.update(1 / 60, pose, 'runner')
+          move?.(k / 60, 1 / 60, speed / 6)
+          update(pose, state === 'blink' ? 4 : 0)
+        }
+        if (rig) seams[look.body] = head.userData.seam
+        const pt = head.getWorldPosition(new T.Vector3())
+        pt.y -= body ? 0.036 : 0
+        pt.z -= 0.015
+        const distance = body ? 1.18 : 0.93
+        cam.position.set(pt.x + distance * Math.sin(yaw), pt.y, pt.z + distance * Math.cos(yaw))
+        cam.lookAt(pt)
+        r.render(scene, cam)
+        if (rig && head.userData.neckPairs) {
+          const base = actor.getObjectByProperty('isSkinnedMesh', true),
+            g = head.getObjectByName('Kasvot').geometry
+          const gaps = head.userData.neckPairs.map(([a, b]) =>
+            base
+              .getVertexPosition(a, new T.Vector3())
+              .applyMatrix4(base.matrixWorld)
+              .distanceTo(
+                new T.Vector3().fromBufferAttribute(g.attributes.position, b).applyMatrix4(head.matrixWorld),
+              ),
+          )
+          head.userData.seam.maxGapMm = Math.max(...gaps) * 1000
+          if (head.userData.seam.maxGapMm > 0.001) throw Error('Neck gap: ' + head.userData.seam.maxGapMm)
+        }
+        const x = (j % columns) * size,
+          y = Math.floor(j / columns) * size
+        ctx.drawImage(r.domElement, x, y)
+        ctx.fillStyle = '#19273e'
+        ctx.font = `bold ${Math.max(11, size * 0.034)}px sans-serif`
+        ctx.fillText(`${j}: ${index}  ${hairNames[index] ?? ''}`, x + 4, y + size - 7)
+        actor.traverse((o) => {
+          if (o.isMesh) {
+            if (!o.geometry.attributes.position.array.every(Number.isFinite))
+              throw Error(`NaN mesh ${o.name}, ${o.parent.name}, ${j}`)
+            o.geometry.dispose()
+            o.material.map?.dispose()
+            o.material.dispose()
+            if (o.skeleton) o.skeleton.dispose()
+          }
+        })
+        actor.removeFromParent()
+        rig?.dispose()
+        n++
+      }
+      return { n, memory: r.info.memory, seams }
+    }
+    window.count = hairNames.length
+  </script>
+</body>

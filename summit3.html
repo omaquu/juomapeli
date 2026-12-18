@@ -1,0 +1,43 @@
+<!doctype html><html lang="fi"><meta charset="UTF-8"><link rel="icon" href="data:,"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Huippu · koerata</title>
+<style>body{margin:0;overflow:hidden;font:600 16px Arial;color:#f8f6ea;--nav:#112944e9;--pad:16px;--sun:#ffca45}*{box-sizing:border-box}#arenaHud,#miniHelp{z-index:2}#arenaHud{min-width:min(280px,50vw)}</style>
+<canvas></canvas><div id="arenaHud"><div id="heatName"></div><strong id="aTitle"></strong><div id="aDetail"></div><progress id="aProgress" max="1"></progress></div><div id="miniHelp"></div>
+<script type="module">
+import * as T from 'three'
+import { initial } from './src/core/Types'
+import { AnimeCharacter } from './src/entities/AnimeCharacter'
+import { InputManager } from './src/core/InputManager'
+import { release } from './src/core/Dispose'
+import { createSummit } from './src/festival/summit'
+import './src/festival/festival.css'
+const canvas=document.querySelector('canvas'),renderer=new T.WebGLRenderer({canvas,antialias:true,preserveDrawingBuffer:true})
+const input=new InputManager(canvas)
+input.active=input.arena=true
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap
+renderer.setSize(innerWidth,innerHeight)
+await AnimeCharacter.preload(renderer)
+const report={scores:[],snaps:[],workers:0,posts:0}
+const Factory=Worker
+window.Worker=class extends Factory{
+ constructor(...args){super(...args);report.workers++;this.addEventListener('message',e=>report.snaps.push(e.data))}
+ postMessage(...args){report.posts++;super.postMessage(...args)}
+}
+let scene,camera,game
+function start(activity,body='female',seed=7,weather='clear'){
+ if(game){game.dispose();release(scene)}
+ input.clear();report.snaps=[];report.posts=0;report.scores=[]
+ scene=new T.Scene();camera=new T.PerspectiveCamera(49,innerWidth/innerHeight,.025,300)
+ document.querySelector('#heatName').textContent=activity==='hoist'?'Olutkorin nosto':'Kalliokiipeily'
+ game=createSummit({scene,camera,renderer,activity,seed,weather,name:'Saara',look:{...initial,body,kitMask:0},keys:input.keys,taps:input.taps,
+ hint:s=>document.querySelector('#miniHelp').textContent=s,
+ status:(title,detail,ratio)=>{report.title=title;report.detail=detail;document.querySelector('#aTitle').textContent=title;document.querySelector('#aDetail').textContent=detail;document.querySelector('#aProgress').value=ratio??0},
+ finish:(points,detail)=>report.scores.push({points,detail}),pause:()=>{}})
+ Object.assign(window,{scene,camera});tick(0)
+}
+function tick(dt,render=true){game.update(dt);input.taps.clear();if(render)renderer.render(scene,camera)}
+function draw(){tick(0);return renderer.info.render}
+window.onresize=()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);draw()}
+const query=new URLSearchParams(location.search)
+start(query.get('game')??'summit',query.get('body')??'female')
+Object.assign(window,{start,tick,report,draw,renderer})
+if(!query.has('manual')){let last=performance.now();renderer.setAnimationLoop(t=>{tick(Math.min(.1,(t-last)/1000));last=t})}
+</script></html>

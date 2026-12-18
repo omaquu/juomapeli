@@ -1,0 +1,30 @@
+Suomi-kesäolympialaiset • tekijät ja lähteet
+
+Anime-varjostus: ZaneAtega — Three-js-Anime-Shader
+https://github.com/ZaneAtega/Three-js-Anime-Shader
+800868a2c38390ed2087caef41990a55bed0c795, fragmentShader.glsl, Fresnel-haaran sovitus Three.js:n PBR-putkeen.
+README / License: “Just show me what you're making with it! (credits appreciated)”
+Demon hahmoja tai tekstuureja ei sisälly peliin.
+
+Hiukset: Sander Mørch-Jensen / creategamecharacters.com
+https://github.com/creategamecharacters/threejs-hair-shader (LICENSE-hair.txt)
+Veden solukuviot: Christian Ortiz / Cortiz
+https://github.com/cortiz2894/stylized-components (LICENSE-stylized.txt)
+Hahmorungot ja alkuperäiset animaatiot: käyttäjän toimittamat mallit. Asusteet: Kumpukuume.
+Kirjasimet: Barlow Condensed, Nunito Sans (SIL OFL).
+Kampaukset: pelaajan Cartoon_Hairstyles_Pack, 105 OBJ-ryhmää ja pelin omat muunnelmat. Käyttäjän tiedostot eivät kuulu shaderien lisensseihin.
+Ruohon ja veden tyyliviite: https://github.com/cortiz2894/stylized-components
+Maasto: https://github.com/sebastianvasquezechavarria1234/terrain-sphere-three-js-shader (LICENSE-terrain.txt)
+Nesteen taittuminen: https://github.com/Jehad123-lab/Liquid-Refraction (LICENSE-Liquid.txt)
+Vesi: https://github.com/jeantimex/threejs-water (LICENSE-water.txt)
+Lammikoiden visuaalinen viite: https://github.com/Faraz-Portfolio/demo-2023-rain-puddle (ei mukana lähdekoodina)
+Sääpinnat: https://threejs-skills.com/skills/threejs-rain-snow-and-wet-surfaces.html
+Autot: käyttäjän Helsinki Wheelman -projekti.
+Aava: käyttäjän Girl_Base_GLB.glb-mallin pää ja silmät, oma proseduraalinen muotokuvasovitus.
+Jousiliike: wiggle 0.0.17, © 2024 Xavier (Jack) (MIT, LICENSE-wiggle.txt)
+https://wiggle.three.tools/docs/manual/getting-started
+Ragdollin tekninen viite: mattvb91, https://dev.to/mattvb91/realistic-ragdoll-physics-in-threejs-1pko
+Tekniikka: Three.js, Rapier, Fabric.js, Anime.js ja PeerJS. Alkuperäisten mallien ja hiuspaketin jatkojakeluoikeudet on varmistettava erikseen ennen julkaisua.
+Kangas: three-simplecloth 0.0.6, Copyright 2026 bandinopla (MIT, LICENSE-three-simplecloth.txt)
+https://github.com/bandinopla/three-simplecloth/tree/f829b8d8f633d2d180aeb564c0c2aa1540deb190
+calculateGeometry ja WebGL-työsäikeelle sovitettu jousiratkaisin.

@@ -1,0 +1,280 @@
+@import "@fontsource/barlow-condensed/latin-800-italic.css";
+@import "@fontsource-variable/nunito-sans/index.css";
+:root {
+  --ink: #112f4a;
+  --nav: #102d48f5;
+  --sun: #ffca44;
+  --paper: #fff9e9;
+  --aqua: #82ede3;
+  font:
+    760 16px "Nunito Sans Variable",
+    sans-serif;
+  color: var(--paper);
+  --pad: clamp(12px, 2.4vw, 36px);
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #11354b;
+}
+body,
+dialog,
+dialog::backdrop {
+  -webkit-user-select: none;
+  user-select: none;
+}
+input,
+textarea,
+[contenteditable]:not([contenteditable="false"]),
+#chat ol,
+#friends #status {
+  -webkit-user-select: text;
+  user-select: text;
+}
+canvas#game,
+#hud,
+#loading {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+[hidden] {
+  display: none !important;
+}
+#hud {
+  pointer-events: none;
+}
+button,
+dialog,
+form,
+nav {
+  pointer-events: auto;
+}
+#loading {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  background: #133e58;
+}
+#loading strong,
+h2,
+#brand strong,
+#clock,
+#verdict {
+  font:
+    italic 800 clamp(32px, 5vw, 68px)/1 "Barlow Condensed",
+    sans-serif;
+  text-transform: uppercase;
+}
+header,
+nav,
+#brand,
+button,
+.row,
+label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+header {
+  position: absolute;
+  inset: var(--pad) var(--pad) auto;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+#brand {
+  background: var(--nav);
+  padding: 10px 24px 12px 13px;
+  clip-path: polygon(0 0, 100% 0, 95% 100%, 0 100%);
+  border-left: 5px solid var(--sun);
+}
+#brand strong {
+  display: block;
+  font-size: 26px;
+}
+small {
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: var(--aqua);
+  font-weight: 950;
+}
+#brand small {
+  color: var(--sun);
+  letter-spacing: 4px;
+}
+button,
+select,
+input {
+  font: inherit;
+  border: 0;
+  border-radius: 10px;
+  min-height: 42px;
+  padding: 8px 15px;
+  min-width: 0;
+  color: var(--paper);
+  background: var(--nav);
+}
+button {
+  cursor: pointer;
+  justify-content: center;
+  box-shadow: 0 3px 0 #071c3266;
+  transition:
+    transform 0.12s,
+    background 0.16s;
+  white-space: nowrap;
+}
+button:hover:not(:disabled) {
+  background: #215174;
+  transform: translateY(-2px);
+}
+button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+:focus-visible {
+  outline: 3px solid #ee6f3a;
+  outline-offset: 3px;
+}
+button:disabled {
+  opacity: 0.62;
+  cursor: default;
+}
+button.gold,
+#modes .selected {
+  background: var(--sun);
+  color: var(--ink);
+}
+button.gold:hover:not(:disabled) {
+  background: #ffdf75;
+}
+kbd,
+em {
+  font: 900 13px inherit;
+  font-style: normal;
+  padding: 2px 6px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+}
+em {
+  color: var(--aqua);
+  font-size: 13px;
+}
+#talk,
+#help,
+#prompt,
+#chat,
+#stats {
+  position: absolute;
+  background: var(--nav);
+  border-radius: 12px;
+  box-shadow: 0 3px 10px #0f233337;
+}
+#talk {
+  left: var(--pad);
+  bottom: var(--pad);
+}
+.dot:after {
+  content: "";
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  width: 13px;
+  height: 13px;
+  background: var(--sun);
+  border-radius: 50%;
+}
+#help,
+#prompt {
+  bottom: var(--pad);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 20px;
+  font-size: 14px;
+  text-align: center;
+  width: max-content;
+  max-width: calc(100% - 250px);
+}
+#help b,
+#chat b {
+  color: var(--sun);
+  margin-right: 4px;
+}
+#help span {
+  display: inline-block;
+  margin: 0 7px;
+}
+@media (min-width: 701px) {
+  #hud.carryRace #help {
+    max-width: calc(100% - 2 * var(--pad) - 276px);
+    left: calc(50% - 21px);
+    right: auto;
+    transform: translateX(-50%);
+  }
+}
+#prompt {
+  bottom: 19%;
+  font-size: 18px;
+  color: var(--ink);
+  background: var(--sun);
+}
+#chat {
+  bottom: calc(var(--pad) + 56px);
+  left: var(--pad);
+  padding: 16px;
+  width: min(335px, 92vw);
+}
+#chat ol {
+  list-style: none;
+  padding: 0;
+  max-height: 30vh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+#chat input {
+  width: 100%;
+  background: #ffffff1a;
+}
+#chat input::placeholder {
+  color: #c3dadf;
+}
+#stats {
+  left: var(--pad);
+  top: calc(var(--pad) + 86px);
+  padding: 12px 19px;
+}
+#clock {
+  display: block;
+  font-size: 36px;
+  font-variant-numeric: tabular-nums;
+}
+#progress {
+  font-size: 14px;
+}
+#gauge {
+  height: 8px;
+  margin: 12px 0 4px;
+  border-radius: 6px;
+  position: relative;
+  background: linear-gradient(
+    90deg,
+    #ff735c,
+    var(--sun),
+    #5cdcb9 40% 60%,
+    var(--sun),
+    #ff735c
+  );
+}
+#gauge i {
+  position: absolute;
+  width: 5px;
+  height: 15px;
+  top: -4px;
+  background: white;
+  border-radius: 4px;
+  box-shadow: 0 1px 5px #142434;
+}

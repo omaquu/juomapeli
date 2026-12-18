@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fi">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>Kisat · Ratakoe</title
+  ><link rel="icon" href="data:," />
+  <style>
+    body {
+      margin: 0;
+      background: #173650;
+      color: white;
+      font: 700 16px system-ui;
+    }
+    canvas {
+      display: block;
+    }
+    aside,
+    footer {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 10px 24px;
+      border-radius: 16px;
+      background: #10263eee;
+      max-width: 83vw;
+      width: max-content;
+      text-align: center;
+    }
+    aside {
+      top: 12px;
+    }
+    strong {
+      display: block;
+      color: #ffda50;
+      font-size: 21px;
+    }
+    footer {
+      bottom: 12px;
+    }
+    i {
+      display: block;
+      height: 4px;
+      background: #60e5b7;
+      margin-top: 8px;
+    }
+    @media (max-width: 600px) {
+      footer {
+        font-size: 13px;
+      }
+    }
+  </style>
+  <body>
+    <aside><strong></strong><span></span><i></i></aside>
+    <footer></footer>
+    <script type="module">
+      import * as T from 'three'
+      import { AnimeCharacter } from './src/entities/AnimeCharacter'
+      import { initial } from './src/core/Types'
+      import { createAthletics } from './src/festival/athletics/index'
+      import { unlock } from './src/core/Sound'
+      const params = new URLSearchParams(location.search),
+        renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true })
+      renderer.toneMapping = T.ACESFilmicToneMapping
+      document.body.appendChild(renderer.domElement)
+      const camera = new T.PerspectiveCamera(),
+        scene = new T.Scene(),
+        keys = new Set(),
+        taps = new Set(),
+        results = [],
+        ui = {}
+      function resize() {
+        camera.aspect = innerWidth / innerHeight
+        camera.updateProjectionMatrix()
+        renderer.setSize(innerWidth, innerHeight)
+      }
+      resize()
+      addEventListener('resize', resize)
+      await AnimeCharacter.preload(renderer)
+      function status(title, detail, progress = 0) {
+        Object.assign(ui, { title, detail, progress })
+        document.querySelector('strong').textContent = title
+        document.querySelector('span').textContent = detail
+        document.querySelector('i').style.width = `${100 * progress}%`
+      }
+      function hint(text) {
+        ui.hint = text
+        document.querySelector('footer').textContent = text
+      }
+      const activity = params.get('game') || 'high'
+      const game = createAthletics({
+        camera,
+        scene,
+        renderer,
+        keys,
+        taps,
+        activity,
+        seed: 1729,
+        weather: params.get('weather') || 'clear',
+        name: 'Aino',
+        look: { ...initial, body: params.has('male') ? 'male' : 'female', color: '#f24532', hair: 1 },
+        status,
+        hint,
+        pause() {},
+        finish(...args) {
+          results.push(args)
+          status(`${args[0]} p`, args[1], 1)
+        },
+      })
+      addEventListener('keydown', (e) => {
+        if (!e.repeat) taps.add(e.code)
+        keys.add(e.code)
+      })
+      addEventListener('keydown', unlock, { once: true })
+      addEventListener('keyup', (e) => keys.delete(e.code))
+      addEventListener('blur', () => {
+        keys.clear()
+        taps.clear()
+      })
+      function state() {
+        const hero = scene.getObjectByName('Urheilija · ' + (params.has('male') ? 'GLB' : 'FBX'))
+        return { ui, results, pos: hero.position.toArray(), calls: renderer.info.render.calls }
+      }
+      function tick(dt) {
+        game.update(dt)
+        taps.clear()
+      }
+      function step(frames = 1, draw = true) {
+        for (let i = 0; i < frames; i++) tick(1 / 60)
+        if (draw) renderer.render(scene, camera)
+        return state()
+      }
+      step()
+      Object.assign(window, { step, state, scene, renderer, game })
+      let prev = performance.now()
+      if (!params.has('manual'))
+        renderer.setAnimationLoop((now) => {
+          tick(Math.max(0, Math.min(0.07, (now - prev) / 1000)))
+          prev = now
+          renderer.render(scene, camera)
+        })
+    </script>
+  </body>
+</html>

@@ -1,0 +1,30 @@
+<!doctype html><html lang="fi"><meta charset="utf-8"><link rel="icon" href="data:,"><title>Romuralli • testi</title>
+<style>body{margin:0;overflow:hidden}canvas{display:block}aside{position:fixed;top:15px;left:15px;color:white;background:#132844dd;padding:12px;font:18px system-ui}footer{position:fixed;bottom:15px;left:15px;background:#fff9e6;padding:10px;font:16px system-ui}</style>
+<aside></aside><footer></footer>
+<script type="module">
+import * as T from 'three'
+import {createDerby} from './src/festival/crashCar/index.ts'
+import {DerbyChannel,legalSignal} from './src/network/DerbyChannel'
+import {unlock} from './src/core/Sound'
+import {release} from './src/core/Dispose.ts'
+const q=new URLSearchParams(location.search),index=Number(q.get('i')), linked=q.has('i'),manual=q.has('test')
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(49,innerWidth/innerHeight,.025,300),renderer=new T.WebGLRenderer({antialias:true})
+renderer.setSize(innerWidth,innerHeight);document.body.append(renderer.domElement)
+const keys=new Set(),taps=new Set(),scores=[],names=['Taimi','Otso'],data={inputs:[],frames:[],out:[],workers:0,messages:0}
+window.Worker=class extends Worker{constructor(...a){super(...a);data.workers++;this.addEventListener('message',e=>{data.messages++;data.last=e.data.state})}}
+const race={mode:'arena',meet:{event:'derby'},ids:names}
+const net={race,me:{id:names[index]},people:new Map(names.map(name=>[name,{name}])),signal(signal){
+ if(!legalSignal(signal))throw Error('Virheellinen paketti')
+ if('keys' in signal)data.inputs.push(signal)
+ else data.frames.push(signal)
+}}
+const link=new DerbyChannel(net,s=>data.out.push(s))
+const config={scene,camera,renderer,activity:'derby',seed:0,weather:q.get('weather')||'clear',keys,taps,look:{},name:names[index],link:linked?link:undefined,
+ field:q.has('custom')?{use:'derby',view:'lake',season:'autumn',radius:22,dots:['rock','bale','log','barrel','fence','tires'].map((kind,i)=>({x:Math.cos(i*Math.PI/3)*8,z:Math.sin(i*Math.PI/3)*8,kind}))}:undefined,
+ status(t,d,p){document.querySelector('aside').innerText=t+'\n'+d;data.hp=p},hint(t){document.querySelector('footer').innerText=t},pause(){},finish(...s){scores.push(s)}}
+const game=createDerby(config)
+addEventListener('keydown',e=>{unlock();keys.add(e.code);taps.add(e.code)});addEventListener('keyup',e=>keys.delete(e.code));addEventListener('blur',()=>keys.clear())
+function step(dt=1/60,draw=true){game.update(dt);taps.clear();if(draw)renderer.render(scene,camera)}
+Object.assign(window,{game,link,names,net,scene,data,scores,step,renderer,release})
+let prev=performance.now();if(!manual)renderer.setAnimationLoop(t=>{step(Math.min(.1,(t-prev)/1e3));prev=t})
+</script></html>

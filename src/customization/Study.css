@@ -1,0 +1,11 @@
+#portraitStudy{width:min(94vw,540px);max-height:92dvh;padding:20px;margin:auto;overflow:auto;background:var(--paper);color:var(--ink);border:0;border-radius:20px}
+#portraitStudy::backdrop{background:#0b263fb3}
+.studyHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.studyHead h2{margin:0;font:italic 800 36px/1 'Barlow Condensed',sans-serif;text-transform:uppercase}
+.studyHead button{font-size:22px;width:42px;padding:0}
+.studyView{display:grid;place-items:center;touch-action:none;cursor:grab;height:min(54dvh,465px);background:radial-gradient(ellipse at 30% 20%,#f2dfd3,#bb9bad 66%,#806478);border-radius:14px;overflow:hidden}
+.studyView canvas{display:block;width:100%;height:100%;min-width:0;min-height:0}
+#portraitStudy label{display:flex;align-items:center;gap:12px;font-weight:800;margin:10px 0}
+#viewStudy{flex:1;min-width:0;accent-color:#126470}
+#portraitStudy p{font-size:14px;line-height:1.4;margin:0}
+#editor #tryStudy{width:100%;color:#653c5a;background:#eedee0;margin:6px 0 0}

@@ -1,0 +1,40 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0}canvas{display:block}</style><canvas id="main"></canvas><canvas id="edit"></canvas>
+<script type="module">
+import * as T from 'three'
+import {Preview} from '../src/maps/Preview'
+import {track} from '../src/world/TrackPlan'
+import {ObstacleBuilder} from '../src/world/ObstacleBuilder'
+import {ProceduralTerrain} from '../src/world/ProceduralTerrain'
+import {release} from '../src/core/Dispose'
+
+const r=new T.WebGLRenderer({antialias:true,canvas:main,preserveDrawingBuffer:true});r.setSize(1120,630);r.toneMapping=T.ACESFilmicToneMapping;r.shadowMap.enabled=true;r.shadowMap.type=T.PCFShadowMap
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(51,16/9,.045,285)
+scene.fog=new T.FogExp2('#cfeaf5',.009);scene.background=new T.Color('#cfeaf5')
+const key=new T.DirectionalLight('#fff1cd',2.45);key.castShadow=true;key.shadow.mapSize.set(1536,1536);key.shadow.normalBias=.018;key.shadow.bias=-.0002;Object.assign(key.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:78});scene.add(key,key.target,new T.HemisphereLight('#d4edff','#e4bc96',1.55))
+const plan={name:'Lätäkkö',seed:42,use:'track',checks:[16,37],dots:[{kind:'rock',x:-1,z:-13},{kind:'tires',x:1,z:-13},{kind:'barrel',x:-2,z:-25},{kind:'bale',x:1.9,z:-27},{kind:'log',x:-1,z:-31},{kind:'fence',x:1.6,z:-34}],parts:[6,0,6,5].map((kind,i)=>({kind,id:i+1,gap:5,offset:i===3?5:0}))}
+const preview=new Preview(edit);let course,chunk,terrain
+const settings={hero:[[0,1.56,-8],[0,.32,-15]],mud:[[1.6,1.18,-19],[0,-.08,-25]],wide:[[-1.55,2.5,-19.5],[3.3,.96,-28]],end:[[.2,2,-27],[0,.5,-34]],kit:[[0,1.15,-10.65],[0,.42,-13]],side:[[2.7,1.75,-12.1],[0,.36,-13]],rear:[[0,1.6,-15.65],[0,.36,-13]],other:[[-2.65,2.15,-12.15],[0,.36,-13]]}
+window.make=async(view,season)=>{
+ if(chunk){release(chunk.root);release(terrain.root)}
+ Object.assign(plan,{view,season});course=track(42,plan);chunk=new ObstacleBuilder(course);terrain=new ProceduralTerrain(course);scene.add(terrain.root,chunk.root)
+ preview.show(plan,1);await new Promise(ok=>setTimeout(ok,450))
+ return {checks:course.checks,props:course.field.dots,preview:preview.chunk?.root.children.map(o=>o.name).filter(Boolean)}
+}
+window.shot=(view,time=2)=>{const [pos,to]=settings[view];camera.position.set(...pos);camera.lookAt(...to);key.target.position.set(...to);key.position.set(-10,12,-14).add(key.target.position);terrain.update(time);chunk.update(time);r.render(scene,camera);return {calls:r.info.render.calls,tris:r.info.render.triangles}}
+window.orbit=(kind,angle)=>{
+ const o=chunk.root.getObjectByName('Rataeste / '+kind),b=course.boxes.find(b=>b.prop===kind)
+ const studio=new T.Scene(),lens=new T.OrthographicCamera(-1.6,1.6,.9,-.9,.05,12)
+ studio.background=new T.Color('#e3e3e3')
+ const sun=new T.DirectionalLight('#fff4e8',2.45);sun.position.set(4,8,2)
+ const copy=o.clone();copy.position.set(-b.x,-b.h/2,-b.z);studio.add(copy,sun,new T.HemisphereLight('#e5f7ff','#ebd9ce',1.8))
+ const rad=angle*Math.PI/180;lens.position.set(4*Math.sin(rad),1.6,4*Math.cos(rad));lens.lookAt(0,0,0);r.render(studio,lens);copy.dispose()
+}
+window.live=async()=>{
+ const canvas=document.createElement('canvas');canvas.id='game';document.body.prepend(canvas)
+ const {Stage}=await import('../src/core/Stage')
+ const stage=new Stage();stage.set(track(42,{...plan,season:'summer',view:'lake'}),false,'trail')
+ stage.view({x:0,y:0,z:-11},1/60,{angle:0,pitch:0,zoom:1},false,false)
+ stage.draw(1/60,1,1)
+ return [stage.track.root.getObjectByName('Rataeste / rock').count,stage.away.root.name,stage.renderer.info.render.calls]
+}
+</script>

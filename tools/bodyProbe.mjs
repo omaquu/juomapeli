@@ -1,0 +1,2 @@
+import {browser} from './play.mjs'
+try{const p=await browser.newPage();await p.goto('http://127.0.0.1:5329/actor.html');await p.waitForFunction(()=>window.show,null,{timeout:8000});console.log(await p.evaluate(()=>{show({frames:0});let a=actors[0].rig;return [a.lengths,a.joints.map(n=>[n.name,...actors[0].root.worldToLocal(n.getWorldPosition(new T.Vector3())).toArray()]),a.joints.map(n=>n.parent.name)]}))}finally{await browser.close()}

@@ -1,0 +1,170 @@
+// Run with node tools/mouse48.mjs, or set URL to another local game server.
+// --peer also needs npm run broker on 127.0.0.1:9031 and the ?local switch.
+import { createServer } from 'vite'
+import assert from 'node:assert/strict'
+import { writeFile, mkdir } from 'node:fs/promises'
+const app = process.env.URL ? null : await createServer({
+  cacheDir: 'node_modules/.vite5723',
+  server: { port: 5723, host: '127.0.0.1', strictPort: true, hmr: false, watch: null },
+})
+await app?.listen()
+process.env.URL ??= 'http://127.0.0.1:5723/?local'
+const { browser, page, errors, start, stats } = await import('./play.mjs')
+const out = 'qa/mouse48'
+await mkdir(out, { recursive: true })
+try {
+  const p = await page()
+  const pose = () => p.evaluate(() => game.player.frame.pose)
+  const clickAt = async (x, y, z) => {
+    const [u,v] = await p.evaluate(([x,y,z]) => {
+      const a = game.stage.target.clone().set(x,y,z).project(game.stage.camera)
+      return [(a.x + 1) * innerWidth / 2, (1 - a.y) * innerHeight / 2]
+    }, [x,y,z])
+    assert.equal(await p.evaluate(([x,y])=>document.elementFromPoint(x,y)?.id,[u,v]), 'game')
+    await p.mouse.click(u,v)
+  }
+  const report = {gpu: (await stats(p)).renderer, errors}
+  await p.screenshot({path:`${out}/cabin.jpg`})
+  await clickAt(-2.65,1.58,-2.38)
+  await p.waitForSelector('#events[open]')
+  await p.keyboard.press('Escape')
+  await p.waitForFunction(()=>game.input.active)
+  await clickAt(-2.65,.427,-2.24)
+  await p.waitForSelector('#wall[open]')
+  await p.keyboard.press('Escape')
+  await p.waitForFunction(()=>game.input.active)
+  report.boardAndMap = true
+  await clickAt(2.93, .6, -1.6)
+  await p.waitForTimeout(200)
+  assert.equal(await p.evaluate(()=>game.input.walk.marker.visible),false, 'Do not walk through the fireplace')
+  await clickAt(1,0,-1.2)
+  await p.waitForFunction(()=>game.input.walk.marker.visible)
+  await p.screenshot({path:`${out}/walk.jpg`})
+  await p.waitForFunction(()=>!game.input.walk.marker.visible && game.player.frame.pose.speed < .04,null,{timeout:3000})
+  const a = await pose()
+  report.floorError = Math.hypot(a.x - 1, a.z + 1.2)
+
+  assert(report.floorError < .15 && a.speed < .04, 'Floor click must reach the point and stop')
+  await p.mouse.move(380,530)
+  await p.mouse.down()
+  await p.mouse.move(640,530,{steps:8})
+  await p.mouse.up()
+  await p.waitForTimeout(240)
+  report.drag = await p.evaluate(()=>game.input.angle)
+  assert(Math.abs(report.drag+1.56)<.02)
+  assert(Math.hypot((await pose()).x-a.x,(await pose()).z-a.z)<.03, 'Dragging should only turn')
+  await p.keyboard.down('w')
+  await p.waitForFunction(x=>game.player.frame.pose.x>x+.65,a.x,{timeout:3000})
+  await p.keyboard.up('w')
+  await p.waitForTimeout(380)
+  const b = await pose()
+  report.forward = [b.x-a.x,b.z-a.z]
+  assert(Math.abs(b.z-a.z)<.1,'W follows the new camera heading')
+  await p.mouse.click(466,550,{clickCount:3})
+  report.selection = await p.evaluate(()=>({hud:getComputedStyle(document.querySelector('#help')).userSelect, text:window.getSelection().toString().length}))
+  assert.deepEqual(report.selection,{hud:'none',text:0})
+  await p.click('#talk')
+  await p.keyboard.type('wasdwasd')
+  await p.locator('#chat input').dblclick({position:{x:35,y:20}})
+  report.selectedInput = await p.locator('#chat input').evaluate(i=>i.value.slice(i.selectionStart,i.selectionEnd))
+  assert.equal(report.selectedInput,'wasdwasd')
+  await p.keyboard.press('Escape')
+  await p.waitForFunction(()=>game.input.active)
+  await p.click('#dress')
+  await p.waitForTimeout(300)
+  await p.mouse.move(160,270)
+  await p.mouse.down()
+  await p.mouse.move(320,270,{steps:5})
+  await p.mouse.up()
+  report.editor = await p.evaluate(()=>({angle:game.lobby.angle,selection:window.getSelection().toString().length}))
+
+  await p.screenshot({path:`${out}/editor.jpg`})
+  assert(report.editor.angle>1)
+  assert.equal(report.editor.selection,0)
+  await p.keyboard.press('Escape')
+  await p.waitForFunction(()=>game.input.active)
+  await start(p,'bags')
+  await p.mouse.move(640,450)
+  await p.waitForTimeout(250)
+  await p.screenshot({path:`${out}/race.jpg`})
+  report.helpFits = await p.evaluate(()=>{
+    const h=document.querySelector('#help').getBoundingClientRect()
+    return ['#talk','#yield'].every(id=>{
+      const b=document.querySelector(id).getBoundingClientRect()
+      return h.left>=b.right || h.right<=b.left || h.bottom<=b.top
+    })
+  })
+  assert(report.helpFits)
+  const c = await pose()
+  await p.mouse.down()
+  await p.waitForTimeout(320)
+  await p.mouse.move(950,450,{steps:5})
+  await p.waitForTimeout(260)
+  const d = await pose()
+  await p.mouse.up()
+  report.runner = { x:d.x-c.x, z:d.z-c.z, camera:await p.evaluate(()=>game.input.angle) }
+  assert(report.runner.x>.18 && report.runner.z<-.6 && !report.runner.camera,'Hold primary and steer right')
+  await p.waitForFunction(()=>game.player.frame.pose.speed<.03,null,{timeout:2500})
+  const lean = (await pose()).balance
+  await p.mouse.move(1030,450)
+  await p.waitForFunction(b=>game.player.frame.pose.balance>b+.18,lean,{timeout:1500})
+  report.freeBalance = (await pose()).balance-lean
+  await p.mouse.down({button:'right'})
+  await p.mouse.move(900,450,{steps:4})
+  await p.mouse.up({button:'right'})
+  report.rightDrag = await p.evaluate(()=>game.input.angle)
+  assert(report.rightDrag>.65 && (await pose()).speed<.03)
+  await p.click('#return')
+  await p.waitForFunction(()=>game.hub && game.input.active && game.focus)
+  await clickAt(-.5,0,-4)
+  await p.waitForFunction(()=>game.player.frame.pose.z<-.2,null,{timeout:2000})
+  await p.keyboard.down('d')
+  await p.waitForTimeout(350)
+  await p.keyboard.up('d')
+  await p.waitForTimeout(350)
+  const override = await pose()
+  assert(override.x>.3 && override.z>-2 && override.speed<.04,'Manual input must cancel the destination')
+  report.keyboardOverride = true
+  if(process.argv.includes('--peer')) {
+    const url = new URL(process.env.URL)
+    assert(['localhost','127.0.0.1'].includes(url.hostname) && url.searchParams.has('local'))
+    const guest = await page(960,620)
+    await p.click('#online')
+    await p.click('#host')
+    await p.waitForFunction(()=>game.net.code)
+    const code = await p.evaluate(()=>game.net.code)
+    await p.click('#friends .close')
+    await guest.click('#online')
+    await guest.fill('#nickname','Meri')
+    await guest.fill('#code',code)
+    await guest.click('#join')
+    await guest.waitForFunction(()=>game.net.online)
+    await guest.click('#friends .close')
+    await p.waitForFunction(()=>game.actors.size===2)
+    await p.click('#board')
+    await p.click('[data-mode=coop]')
+    for (const box of await p.locator('#roster input').all()) await box.check()
+    await p.click('#start')
+    await p.waitForFunction(()=>game.race.mode==='coop' && game.focus && !game.warm && game.player.frame)
+    await guest.waitForFunction(()=>game.rider && !game.cover.visible && game.focus && game.input.active)
+    assert.equal(await guest.evaluate(()=>game.input.runner),false)
+    await guest.mouse.move(460,360)
+    await guest.waitForTimeout(300)
+    const prev = (await pose()).balance
+    await guest.mouse.move(540,360)
+    await p.waitForFunction(b=>game.player.frame.pose.balance>b+.12,prev,{timeout:3000})
+    report.riderCorrection = (await pose()).balance-prev
+    await p.mouse.move(640,395)
+    await p.mouse.down()
+    await guest.waitForFunction(()=>game.focus.pose.z < -1,null,{timeout:3500})
+    await p.mouse.up()
+    report.remoteZ=await guest.evaluate(()=>game.focus.pose.z)
+    await guest.close()
+  }
+  assert.deepEqual(errors, [])
+  await writeFile(`${out}/result.json`, JSON.stringify(report,null,2))
+  console.log(report)
+} finally {
+  await browser.close()
+  await app?.close()
+}
