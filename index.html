@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="fi">
+  <head>
+    <meta charset="utf-8" />
+    <title>Suomi-kesäolympialaiset • Rantamökki</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <script type="module" crossorigin src="./assets/index-CZ0mWh9o.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-CTCMYnTZ.css">
+  </head>
+  <body>
+    <canvas id="game" aria-label="Kisamökki ja esterata"></canvas>
+    <div id="loading"><strong>Suomi-kesäolympialaiset</strong><span>Avataan mökin ovia…</span></div>
+    <main id="hud" hidden>
+      <header>
+        <div id="brand">
+          <svg width="56" height="46" viewBox="0 0 56 46" aria-hidden="true">
+            <circle cx="30" cy="17" r="14" fill="#ffbf28" />
+            <path d="M4 23 14 7l10 16h-5l7 10H2l7-10zM33 31l9-15 10 15" fill="#fff7de" />
+            <path d="M3 38q6-4 12 0t12 0t12 0t13 0" fill="none" stroke="#87e4e6" stroke-width="4" />
+          </svg>
+          <div><small>SUOMI</small><strong>Kesäolympialaiset</strong></div>
+        </div>
+        <nav>
+          <button id="options" aria-label="Asetukset" title="Asetukset"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"><path d="M3 6h3m6 0h9M3 18h3m6 0h9M3 12h10m6 0h2"/><circle cx="9" cy="6" r="2.5"/><circle cx="16" cy="12" r="2.5"/><circle cx="9" cy="18" r="2.5"/></svg></button><button id="online"><span id="roomLabel">Pelikaverit</span><em id="count">1</em></button
+          ><button id="arcade">Pelihuone</button><button id="maps">Ratakartat</button><button id="dress">Hahmo</button><button class="gold" id="board">Kisataulu <kbd>K</kbd></button
+          ><button id="return" hidden>Mökille</button>
+        </nav>
+      </header>
+      <section id="stats" hidden>
+        <small id="mode"></small><strong id="clock"></strong><span id="progress"></span>
+        <div id="gauge"><i></i></div>
+      </section>
+      <div id="prompt" hidden role="status"></div>
+      <div id="help"></div>
+      <button id="talk" aria-label="Avaa keskustelu">
+        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M3 4H21V17H10L5 21V17H3Z M7 9H17M7 13H14" />
+        </svg>
+        Chat
+      </button>
+      <form id="chat" hidden>
+        <small>Mökkichat</small>
+        <ol aria-live="polite"></ol>
+        <input placeholder="Kirjoita ja paina Enter" aria-label="Viesti" maxlength="200" autocomplete="off" />
+      </form>
+      <dialog id="friends">
+        <button class="close" aria-label="Sulje">×</button><small>TAUKOTILAMÖKKI</small>
+        <h2>Pelikaverit</h2>
+        <label>Nimi<input id="nickname" maxlength="18" /></label>
+        <p id="status"></p>
+        <div id="guests"></div>
+        <div id="connect">
+          <button class="gold wide" id="host">Luo huone</button>
+          <div class="row">
+            <input id="code" placeholder="Huonekoodi" aria-label="Huonekoodi" maxlength="6" /><button id="join">Liity</button>
+          </div>
+        </div>
+        <button id="leave" class="wide">Poistu huoneesta</button>
+        <p><a href="CREDITS.txt" target="_blank" rel="noopener">Tekijät ja lähteet ↗</a></p>
+      </dialog>
+      <dialog id="events">
+<button class="close" aria-label="Sulje">×</button><small>KESÄKISAT · LAJIVALINTA</small><h2>Kisataulu</h2>
+<div class="boardGrid"><div class="boardLeft"><div class="boardTabs"><button id="oneEvent" aria-pressed="true">Yksi laji</button><button id="olympics" aria-pressed="false">Olympialaiset</button></div><div id="modes"></div></div>
+<aside><small id="format"></small><h3 id="discipline"></h3><p id="brief"></p>
+<small>OSALLISTUJAT</small><div id="roster"></div>
+<section id="trackOptions"><div class="mapSelector"><strong id="mapTitle"></strong><button id="selectMap">Vaihda rataa</button></div>
+<label>Radan siemen<input type="number" id="seed" value="42" min="1" max="999999" required></label>
+<label>Sää<select id="weather"><option value="clear">Pouta</option><option value="wind">Puuskat</option><option value="rain">Sade</option><option value="storm">Myrsky</option><option value="snow">Lumisade</option></select></label>
+<label>Veteen pudotessa<select id="water"><option>Jatka rannalta</option><option>Pudota kisasta</option></select></label></section>
+<label id="drinkLabel">Juomapeli · vapaaehtoiset tauot<input id="drink" type="checkbox"></label><p id="drinkNote" hidden>Vesi käy. Tauon saa aina ohittaa ilman pisterangaistusta.</p>
+<button id="start" class="gold wide">Aloita kilpailu</button></aside></div>
+      </dialog>
+      <dialog id="editor">
+        <div class="studioTitle">
+          <div><small>PUKUKOPPI</small><h2>Oma hahmo</h2></div>
+          <select id="body" aria-label="Vartalomalli"><option value="male">Mies</option><option value="female">Nainen</option></select>
+          <button id="undo" title="Kumoa edellinen muutos">↶ Kumoa</button>
+        </div>
+        <div class="studioTabs" role="group" aria-label="Muokattava osa"></div>
+        <div id="wardrobe"></div>
+        <div class="studioTools">
+          <div class="stack"><button id="rotate">Käännä ↻</button><button id="stride">Juokse</button><button id="zoom">Kasvot</button></div>
+          <div class="stack"><button id="resetStyle">Palauta</button><button id="random">Arvo</button><button class="gold closeSave">Valmis</button></div>
+        </div>
+      </dialog>
+      <div id="arenaHud" hidden><small id="heatName"></small><strong id="aTitle"></strong><div id="aDetail"></div><progress id="aProgress" max="1" hidden></progress></div>
+<div id="heat" hidden></div><div id="miniHelp" hidden></div><button id="yield" hidden>Keskeytä suoritus</button><button id="podium" hidden>Tulokset</button>
+<dialog id="sip"><small>JUOMAPELI • TAUKO</small><h2>Vesitauko</h2><p id="tokens"></p><p>Peli odottaa. Vesi käy, eikä juominen ole pakollista.</p><div class="row"><button id="skipSip">Ohita</button><button id="ackSip" class="gold">Juotu</button></div></dialog>
+<dialog id="results">
+        <button class="close" aria-label="Sulje">×</button><small id="resultMode"></small>
+        <h2 id="verdict"></h2>
+        <div id="ranking"></div>
+        <p id="score"></p>
+        <button id="advance" class="gold wide" hidden>Seuraava</button><button id="again" class="gold wide">Takaisin mökille</button>
+      </dialog>
+    </main>
+  </body>
+</html>

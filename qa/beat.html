@@ -1,0 +1,44 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Rytmiradan testi</title>
+<body>
+<script type="module">
+import '/src/ui/style.css'
+import '/src/ui/dialogs.css'
+import '/src/festival/festival.css'
+import '/src/customization/Studio.css'
+import { PhysicsClient } from '/src/core/PhysicsClient.ts'
+import { InputManager } from '/src/core/InputManager.ts'
+import { track } from '/src/world/TrackPlan.ts'
+import { RaceHud } from '/src/ui/RaceHud.ts'
+import markup from '/index.html?raw'
+const doc=new DOMParser().parseFromString(markup,'text/html')
+document.body.replaceChildren(doc.querySelector('#game'),doc.querySelector('#hud'))
+for(const id of ['hud','stats','return','yield']) document.getElementById(id).hidden=false
+for(const id of ['board','dress','arcade','maps','online','options']) document.getElementById(id).hidden=true
+const input=new InputManager(document.querySelector('#game')), client=new PhysicsClient()
+input.active=true
+const net={race:{mode:'solo',ids:['a'],meet:{}},online:false,me:{id:'a'}}
+const hud=new RaceHud(net)
+function reset(kinds,mode='solo',rider=false) {
+  const parts=kinds.map((kind,i)=>({kind,id:i+1,gap:5,offset:0}))
+  const course=track(42,{seed:42,name:'Tahti',parts})
+  net.race.mode=mode;net.online=mode==='coop';net.me.id=rider?'b':'a';net.race.ids=net.online?['a','b']:['a']
+  input.reset();hud.course=course;hud.reset()
+  client.reset({mode,course,nonce:17,rhythm:true,eliminate:false,spawnX:0})
+}
+function play(){
+  if(window.playing){
+    const c=input.read(true)
+    client.input(c)
+    // Two input messages in one render frame: edge and delta must survive.
+    client.input(input.read(true))
+    if(client.frame)hud.update(client.frame,new Map())
+  }
+  requestAnimationFrame(play)
+}
+Object.assign(window,{input,client,reset,hud,net,playing:false})
+reset([0,3,1]);play()
+</script>
